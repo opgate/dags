@@ -1,0 +1,12 @@
+{
+  "name": "legacy: a stored resolution spelled how=label reads as how=short",
+  "notes": "Resolutions are facts on tapes and are never rewritten. A resolver emits only \"short\"; a reader takes the older spelling \"label\" to mean the same rule.",
+  "steps": [
+    {"note": "the old spelling",
+     "stored_resolution": {"input": "#gh-1", "id": "gh-aaaaaa", "address": "gh:org/b#1", "kind": "pinned", "how": "label"},
+     "expect": {"outcome": "resolved", "id": "gh-aaaaaa", "address": "gh:org/b#1", "how": "short"}},
+    {"note": "the current spelling reads the same",
+     "stored_resolution": {"input": "#gh-1", "id": "gh-aaaaaa", "address": "gh:org/b#1", "kind": "pinned", "how": "short"},
+     "expect": {"outcome": "resolved", "id": "gh-aaaaaa", "address": "gh:org/b#1", "how": "short"}}
+  ]
+}

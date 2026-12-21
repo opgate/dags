@@ -1,0 +1,101 @@
+{
+  "name": "github: rename, transfer, offline",
+  "notes": "The DAGS.md worked example. Ids written as $name are bound on first sight and must match after; ids written literally are minted values a port must reproduce.",
+  "github": {
+    "issues": [
+      {"node_id": "I_kwDOproj123", "database_id": 9000123, "repo": "org/project", "number": 123, "title": "Login loops"},
+      {"node_id": "PR_kwDOproj124", "database_id": 9000124, "repo": "org/project", "number": 124, "type": "PullRequest", "title": "Fix login"},
+      {"node_id": "I_kwDOproj200", "database_id": 9000200, "repo": "org/project", "number": 200},
+      {"node_id": "I_kwDOproj300", "database_id": 9000300, "repo": "org/project", "number": 300},
+      {"node_id": "I_kwDOproj201", "database_id": 9000201, "repo": "org/project", "number": 201},
+      {"node_id": "I_kwDODKw3uc6NRwZl", "database_id": 2370242149, "repo": "cli/cli", "number": 9248}
+    ]
+  },
+  "scopes": {"ch-fray": {"gh": ["org/project"]}},
+  "steps": [
+    {"note": "short input through the channel's binding, inherited by the thread",
+     "resolve": "#gh-123", "in": ["thrd-ui", "ch-fray"], "view": "ch-fray",
+     "expect": {"outcome": "resolved", "id": "$i123", "address": "gh:org/project#123", "how": "lookup", "via": "gh=org/project@ch-fray", "minted": true},
+     "shorts": [
+       {"in": ["thrd-ui", "ch-fray"], "view": "ch-fray", "short": "#gh-123"},
+       {"in": ["ch-elsewhere"], "view": "ch-elsewhere", "short": "org/project#123"}
+     ]},
+    {"note": "what the view shows can be typed back",
+     "resolve": "gh-123", "in": ["ch-fray"], "view": "ch-fray",
+     "expect": {"outcome": "resolved", "id": "$i123", "address": "gh:org/project#123", "how": "short"}},
+    {"resolve": "https://github.com/org/project/issues/123?foo=1", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$i123", "address": "gh:org/project#123", "how": "address"}},
+    {"resolve": "https://github.com/Org/Project/pull/124", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$p124", "address": "gh:org/project#124", "how": "lookup", "minted": true}},
+    {"note": "the id itself, and a unique prefix of it",
+     "resolve": "$i123", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$i123", "address": "gh:org/project#123", "how": "id"}},
+    {"note": "a real node id: the key (the database id) is read from the id itself, and the id is minted from the key to a value any port must reproduce",
+     "resolve": "I_kwDODKw3uc6NRwZl", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "gh-bmxb8k", "address": "gh:cli/cli#9248", "how": "lookup", "via": "node_id", "minted": true},
+     "record": {"id": "gh-bmxb8k", "key": "gh:issue:2370242149", "address": "gh:cli/cli#9248"}},
+    {"note": "the legacy node id names the same key, so it finds the record with no lookup",
+     "resolve": "MDU6SXNzdWUyMzcwMjQyMTQ5", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "gh-bmxb8k", "address": "gh:cli/cli#9248", "how": "key", "via": "legacy node_id"}},
+    {"note": "and so does the node id the issue had before it was transferred from cli/oauth: it embeds another repository, not another issue",
+     "resolve": "I_kwDOEwWq9s6NRwZl", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "gh-bmxb8k", "address": "gh:cli/cli#9248", "how": "key", "via": "node_id"}},
+    {"resolve": "gh-bmxb", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "gh-bmxb8k", "address": "gh:cli/cli#9248", "how": "id-prefix"}},
+
+    {"note": "the repository is renamed; the store has not looked yet, so the old address still answers locally",
+     "github_rename": {"from": "org/project", "to": "org/product"}},
+    {"resolve": "org/project#123", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$i123", "address": "gh:org/project#123", "how": "address"}},
+    {"refresh": "$i123",
+     "record": {"id": "$i123", "key": "gh:issue:9000123", "address": "gh:org/product#123", "aliases": ["gh:org/project#123"]}},
+    {"note": "the former address is an alias; the short form already shown does not move",
+     "resolve": "org/project#123", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$i123", "address": "gh:org/product#123", "how": "alias"},
+     "shorts": [
+       {"in": ["ch-fray"], "view": "ch-fray", "short": "#gh-123"},
+       {"in": ["ch-elsewhere"], "view": "ch-elsewhere", "short": "org/project#123"},
+       {"in": [], "view": "ch-new", "short": "org/product#123"}
+     ]},
+    {"note": "an unseen issue under the old repository name: GitHub follows the rename",
+     "resolve": "org/project#200", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$i200", "address": "gh:org/product#200", "how": "lookup", "minted": true},
+     "record": {"id": "$i200", "key": "gh:issue:9000200", "address": "gh:org/product#200", "aliases": ["gh:org/project#200"]}},
+
+    {"note": "offline: a provisional id keyed by the address",
+     "github_down": true},
+    {"resolve": "org/project#300", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$prov", "address": "gh:org/project#300", "how": "provisional", "provisional": true, "minted": true}},
+    {"resolve": "gh:org/project#300", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$prov", "address": "gh:org/project#300", "how": "address", "provisional": true}},
+    {"github_down": false},
+    {"note": "the upgrade: same id, real key, current address",
+     "refresh": "$prov",
+     "record": {"id": "$prov", "key": "gh:issue:9000300", "address": "gh:org/product#300", "aliases": ["gh:org/project#300"]}},
+
+    {"note": "an issue is transferred: new repository, new number, new node_id, same database id, so the key does not move",
+     "github_transfer": {"from": "org/product", "number": 123, "to": "org/other", "to_number": 9, "node_id": "I_kwDOother9"}},
+    {"refresh": "$i123",
+     "record": {"id": "$i123", "key": "gh:issue:9000123", "address": "gh:org/other#9", "aliases": ["gh:org/project#123", "gh:org/product#123"]}},
+    {"resolve": "org/product#123", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "$i123", "address": "gh:org/other#9", "how": "alias"}},
+    {"note": "an unseen transferred issue: the API forgets the old address, the web redirect names the new one",
+     "github_transfer": {"from": "org/product", "number": 201, "to": "org/other", "to_number": 10, "node_id": "I_kwDOother10"}},
+    {"note": "its id is minted from the database id, so it is the id a store that saw it before the transfer would hold",
+     "resolve": "org/product#201", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "gh-vea8vn", "address": "gh:org/other#10", "how": "lookup", "minted": true},
+     "record": {"id": "gh-vea8vn", "key": "gh:issue:9000201", "address": "gh:org/other#10", "aliases": ["gh:org/product#201"]}},
+
+    {"note": "two bound repositories and no short form yet: refuse, naming both",
+     "bind": {"scope": "thrd-both", "prefix": "gh", "values": ["org/product", "org/other"]}},
+    {"resolve": "#gh-9", "in": ["thrd-both", "ch-fray"], "view": "ch-fray",
+     "expect": {"outcome": "ambiguous", "candidates": [
+       {"address": "gh:org/product#9", "via": "gh=org/product@thrd-both"},
+       {"address": "gh:org/other#9", "id": "$i123", "via": "gh=org/other@thrd-both"}
+     ]}},
+    {"note": "nothing binds gh here", "resolve": "#gh-5", "in": ["ch-x"], "view": "ch-x",
+     "expect": {"outcome": "unknown"}},
+    {"note": "GitHub answered: no such issue", "resolve": "org/product#999", "in": [], "view": "",
+     "expect": {"outcome": "unknown"}}
+  ]
+}

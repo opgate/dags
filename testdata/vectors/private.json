@@ -1,0 +1,10 @@
+{
+  "name": "private source: ids keyed under the channel key",
+  "channel_key": "channel-key-1",
+  "github": {"issues": [{"node_id": "I_kwDODKw3uc6NRwZl", "database_id": 2370242149, "repo": "cli/cli", "number": 9248}]},
+  "steps": [
+    {"note": "the key that mints gh-bmxb8k in public mints something unrelated under a channel key",
+     "resolve": "cli/cli#9248", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "gh-b7ly7q", "address": "gh:cli/cli#9248", "how": "lookup", "minted": true}}
+  ]
+}

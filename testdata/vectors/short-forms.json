@@ -1,0 +1,38 @@
+{
+  "name": "short forms: sticky, shortest unambiguous, typed back",
+  "github": {
+    "issues": [
+      {"node_id": "I_kwDOa1", "database_id": 101, "repo": "org/a", "number": 1},
+      {"node_id": "I_kwDOb1", "database_id": 201, "repo": "org/b", "number": 1}
+    ]
+  },
+  "scopes": {"ch-1": {"gh": ["org/a", "org/b"]}, "ch-2": {"gh": ["org/a", "org/b"]}},
+  "steps": [
+    {"note": "both repositories bound, nothing shown yet: #gh-1 is ambiguous",
+     "resolve": "#gh-1", "in": ["ch-1"], "view": "ch-1",
+     "expect": {"outcome": "ambiguous", "candidates": [
+       {"address": "gh:org/a#1", "via": "gh=org/a@ch-1"},
+       {"address": "gh:org/b#1", "via": "gh=org/b@ch-1"}
+     ]}},
+    {"resolve": "org/b#1", "in": ["ch-1"], "view": "ch-1",
+     "expect": {"outcome": "resolved", "id": "$b1", "address": "gh:org/b#1", "how": "lookup", "minted": true},
+     "shorts": [{"in": ["ch-1"], "view": "ch-1", "short": "#gh-1"}]},
+    {"note": "the newcomer lengthens; the holder keeps its short form",
+     "resolve": "org/a#1", "in": ["ch-1"], "view": "ch-1",
+     "expect": {"outcome": "resolved", "id": "$a1", "address": "gh:org/a#1", "how": "lookup", "minted": true},
+     "shorts": [
+       {"in": ["ch-1"], "view": "ch-1", "short": "org/a#1"},
+       {"in": ["ch-1"], "view": "ch-1", "short": "#gh-1", "id": "$b1"}
+     ]},
+    {"note": "a short form this view shows means what it shows, so it is not ambiguous here",
+     "resolve": "#gh-1", "in": ["ch-1"], "view": "ch-1",
+     "expect": {"outcome": "resolved", "id": "$b1", "address": "gh:org/b#1", "how": "short"}},
+    {"note": "another view keeps its own order",
+     "short_of": "$a1", "in": ["ch-2"], "view": "ch-2", "expect_short": "#gh-1"},
+    {"short_of": "$b1", "in": ["ch-2"], "view": "ch-2", "expect_short": "org/b#1"},
+    {"resolve": "#gh-1", "in": ["ch-2"], "view": "ch-2",
+     "expect": {"outcome": "resolved", "id": "$a1", "address": "gh:org/a#1", "how": "short"}},
+    {"note": "with no view nothing is sticky and the shortest form is computed fresh",
+     "short_of": "$a1", "in": ["ch-1"], "view": "", "expect_short": "#gh-1"}
+  ]
+}

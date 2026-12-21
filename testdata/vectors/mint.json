@@ -1,0 +1,174 @@
+{
+ "name": "mint",
+ "notes": "id = prefix '-' letter[d[0] % 26] then base36 digits of int(d[1:]) least-significant first, where d = SHA-256 (or HMAC-SHA-256 under channel_key, as UTF-8 bytes) of 'dags-id' NUL prefix NUL input. Computed by an independent Python implementation. GitHub keys are database ids written gh:issue:<id> / gh:pr:<id>; the node-id inputs are kept as plain mint vectors.",
+ "cases": [
+  {
+   "prefix": "gh",
+   "input": "key:I_kwDODKw3uc6NRwZl",
+   "channel_key": null,
+   "length": 6,
+   "id": "gh-v3a93v"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:I_kwDODKw3uc6NRwZl",
+   "channel_key": null,
+   "length": 7,
+   "id": "gh-v3a93vw"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:I_kwDODKw3uc6NRwZl",
+   "channel_key": null,
+   "length": 8,
+   "id": "gh-v3a93vwh"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:MDExOlB1bGxSZXF1ZXN0MzI0NDk1MDI3",
+   "channel_key": null,
+   "length": 6,
+   "id": "gh-wfgtyr"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:MDExOlB1bGxSZXF1ZXN0MzI0NDk1MDI3",
+   "channel_key": null,
+   "length": 7,
+   "id": "gh-wfgtyra"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:MDExOlB1bGxSZXF1ZXN0MzI0NDk1MDI3",
+   "channel_key": null,
+   "length": 8,
+   "id": "gh-wfgtyrag"
+  },
+  {
+   "prefix": "gh",
+   "input": "addr:gh:org/project#123",
+   "channel_key": null,
+   "length": 6,
+   "id": "gh-s9wm72"
+  },
+  {
+   "prefix": "gh",
+   "input": "addr:gh:org/project#123",
+   "channel_key": null,
+   "length": 7,
+   "id": "gh-s9wm721"
+  },
+  {
+   "prefix": "gh",
+   "input": "addr:gh:org/project#123",
+   "channel_key": null,
+   "length": 8,
+   "id": "gh-s9wm721a"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:I_kwDODKw3uc6NRwZl",
+   "channel_key": "channel-key-1",
+   "length": 6,
+   "id": "gh-jkejzh"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:I_kwDODKw3uc6NRwZl",
+   "channel_key": "channel-key-1",
+   "length": 7,
+   "id": "gh-jkejzh4"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:I_kwDODKw3uc6NRwZl",
+   "channel_key": "channel-key-1",
+   "length": 8,
+   "id": "gh-jkejzh4d"
+  },
+  {
+   "prefix": "aap",
+   "input": "addr:aap:dev~adam",
+   "channel_key": null,
+   "length": 6,
+   "id": "aap-dlsnzs"
+  },
+  {
+   "prefix": "aap",
+   "input": "addr:aap:dev~adam",
+   "channel_key": null,
+   "length": 7,
+   "id": "aap-dlsnzsg"
+  },
+  {
+   "prefix": "aap",
+   "input": "addr:aap:dev~adam",
+   "channel_key": null,
+   "length": 8,
+   "id": "aap-dlsnzsgl"
+  },
+  {
+   "prefix": "lin",
+   "input": "key:6f1c2a7e-3b0d-4c55-9d2e-8a1b2c3d4e5f",
+   "channel_key": "channel-key-1",
+   "length": 6,
+   "id": "lin-ecn8yv"
+  },
+  {
+   "prefix": "lin",
+   "input": "key:6f1c2a7e-3b0d-4c55-9d2e-8a1b2c3d4e5f",
+   "channel_key": "channel-key-1",
+   "length": 7,
+   "id": "lin-ecn8yvw"
+  },
+  {
+   "prefix": "lin",
+   "input": "key:6f1c2a7e-3b0d-4c55-9d2e-8a1b2c3d4e5f",
+   "channel_key": "channel-key-1",
+   "length": 8,
+   "id": "lin-ecn8yvwa"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:gh:issue:2370242149",
+   "channel_key": null,
+   "length": 6,
+   "id": "gh-bmxb8k"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:gh:issue:2370242149",
+   "channel_key": null,
+   "length": 7,
+   "id": "gh-bmxb8k6"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:gh:issue:2370242149",
+   "channel_key": null,
+   "length": 8,
+   "id": "gh-bmxb8k6z"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:gh:issue:2370242149",
+   "channel_key": "channel-key-1",
+   "length": 6,
+   "id": "gh-b7ly7q"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:gh:pr:1936417544",
+   "channel_key": null,
+   "length": 6,
+   "id": "gh-ujpjak"
+  },
+  {
+   "prefix": "gh",
+   "input": "key:gh:issue:9000201",
+   "channel_key": null,
+   "length": 6,
+   "id": "gh-vea8vn"
+  }
+ ]
+}

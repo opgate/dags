@@ -1,0 +1,72 @@
+{
+  "name": "providers: code, doc, skill, and og parsing, deterministic minting, and resolution",
+  "notes": "Literal IDs were computed by an independent Python implementation of Mint(prefix, 'key:' + canonical_address, nil, 6).",
+  "scopes": {
+    "ws": {
+      "code": ["opgate/opgate"],
+      "doc": ["opgate/opgate"],
+      "skill": ["opgate"]
+    }
+  },
+  "steps": [
+    {"note": "code: full address with repo lowercased and path+symbol case preserved",
+     "resolve": "code:Opgate/Opgate:api/auth.go:{Auth.Validate}", "in": ["ws"], "view": "ws",
+     "expect": {"outcome": "resolved", "id": "code-it73k9", "address": "code:opgate/opgate:api/auth.go:{Auth.Validate}", "how": "lookup", "minted": true},
+     "record": {"id": "code-it73k9", "key": "code:opgate/opgate:api/auth.go:{Auth.Validate}", "address": "code:opgate/opgate:api/auth.go:{Auth.Validate}"},
+     "shorts": [
+       {"in": ["ws"], "view": "ws", "short": "code:api/auth.go:{Auth.Validate}"},
+       {"in": [], "view": "other", "short": "code:opgate/opgate:api/auth.go:{Auth.Validate}"}
+     ]},
+    {"note": "code: bound short form resolves to the same record",
+     "resolve": "code:api/auth.go:{Auth.Validate}", "in": ["ws"], "view": "",
+     "expect": {"outcome": "resolved", "id": "code-it73k9", "address": "code:opgate/opgate:api/auth.go:{Auth.Validate}", "how": "address", "via": "code=opgate/opgate@ws"}},
+    {"note": "code: file-level address without symbol",
+     "resolve": "code:opgate/opgate:api/auth.go", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "code-rmhkvx", "address": "code:opgate/opgate:api/auth.go", "how": "lookup", "minted": true}},
+    {"note": "code: unique id prefix resolves locally",
+     "resolve": "code-it73", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "code-it73k9", "address": "code:opgate/opgate:api/auth.go:{Auth.Validate}", "how": "id-prefix"}},
+
+    {"note": "doc: heading hierarchy trims spaces around '>' while preserving heading text",
+     "resolve": "doc:Opgate/Opgate:docs/DAGS.md:#Layer 1 > Ids", "in": ["ws"], "view": "ws",
+     "expect": {"outcome": "resolved", "id": "doc-jo07ja", "address": "doc:opgate/opgate:docs/DAGS.md:#Layer 1>Ids", "how": "lookup", "minted": true},
+     "record": {"id": "doc-jo07ja", "key": "doc:opgate/opgate:docs/DAGS.md:#Layer 1>Ids", "address": "doc:opgate/opgate:docs/DAGS.md:#Layer 1>Ids"},
+     "shorts": [{"in": ["ws"], "view": "ws", "short": "doc:docs/DAGS.md:#Layer 1>Ids"}]},
+    {"note": "doc: bound short form without repo resolves to the same record",
+     "resolve": "doc:docs/DAGS.md:#Layer 1>Ids", "in": ["ws"], "view": "",
+     "expect": {"outcome": "resolved", "id": "doc-jo07ja", "address": "doc:opgate/opgate:docs/DAGS.md:#Layer 1>Ids", "how": "address", "via": "doc=opgate/opgate@ws"}},
+    {"note": "doc: whole-file address without heading",
+     "resolve": "doc:opgate/opgate:docs/DAGS.md", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "doc-mmoutq", "address": "doc:opgate/opgate:docs/DAGS.md", "how": "lookup", "minted": true}},
+
+    {"note": "skill: lowercase hyphenated name under scope",
+     "resolve": "skill:opgate:og-checkpoint", "in": ["ws"], "view": "ws",
+     "expect": {"outcome": "resolved", "id": "skill-ktgtgv", "address": "skill:opgate:og-checkpoint", "how": "lookup", "minted": true},
+     "record": {"id": "skill-ktgtgv", "key": "skill:opgate:og-checkpoint", "address": "skill:opgate:og-checkpoint"},
+     "shorts": [{"in": ["ws"], "view": "ws", "short": "skill:og-checkpoint"}]},
+    {"note": "skill: bound short form resolves locally",
+     "resolve": "skill:og-checkpoint", "in": ["ws"], "view": "",
+     "expect": {"outcome": "resolved", "id": "skill-ktgtgv", "address": "skill:opgate:og-checkpoint", "how": "address", "via": "skill=opgate@ws"}},
+    {"note": "skill: uppercase or underscored skill names are rejected",
+     "resolve": "skill:opgate:BadSkill", "in": [], "view": "",
+     "expect": {"outcome": "unknown"}},
+    {"resolve": "skill:opgate:bad_skill", "in": [], "view": "",
+     "expect": {"outcome": "unknown"}},
+
+    {"note": "og: bare 8-char handle normalizes to og:dec-<8chars>",
+     "resolve": "og:mkkhb7ur", "in": [], "view": "ws",
+     "expect": {"outcome": "resolved", "id": "og-er34ej", "address": "og:dec-mkkhb7ur", "how": "lookup", "minted": true},
+     "record": {"id": "og-er34ej", "key": "og:dec-mkkhb7ur", "address": "og:dec-mkkhb7ur"},
+     "shorts": [{"in": [], "view": "ws", "short": "dec-mkkhb7ur"}]},
+    {"note": "og: dec-<8chars>, #dec-<8chars>, and og:dec-<8chars> resolve to the same record",
+     "resolve": "dec-mkkhb7ur", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "og-er34ej", "address": "og:dec-mkkhb7ur", "how": "address"}},
+    {"resolve": "#dec-mkkhb7ur", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "og-er34ej", "address": "og:dec-mkkhb7ur", "how": "address"}},
+    {"resolve": "og:dec-mkkhb7ur", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "og-er34ej", "address": "og:dec-mkkhb7ur", "how": "address"}},
+    {"note": "og: typed proposal handle preserves its kind prefix",
+     "resolve": "og:prop-gir8sf2y", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "og-yj285e", "address": "og:prop-gir8sf2y", "how": "lookup", "minted": true}}
+  ]
+}
