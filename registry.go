@@ -1,4 +1,4 @@
-package dags
+package graphlinks
 
 import (
 	"context"
@@ -33,7 +33,7 @@ type ShortFormer interface {
 }
 
 // Native is an optional Provider method for a source whose keys already are
-// DAGS ids: the id is the key, not minted.
+// Graphlinks ids: the id is the key, not minted.
 type Native interface {
 	NativeID(k Key) (ID, bool)
 }

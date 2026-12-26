@@ -5,14 +5,14 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/opgate/dags"
+	"github.com/opgate/graphlinks"
 )
 
 func TestParseAndNormalization(t *testing.T) {
 	p := &Provider{}
 	cases := []struct {
 		in    string
-		want  dags.Address
+		want  graphlinks.Address
 		wantN int
 	}{
 		{"og:mkkhb7ur", "og:dec-mkkhb7ur", 1},
@@ -29,7 +29,7 @@ func TestParseAndNormalization(t *testing.T) {
 		{"og:bad_handle", "", 0},
 	}
 	for _, tc := range cases {
-		got := p.Parse(tc.in, dags.Context{})
+		got := p.Parse(tc.in, graphlinks.Context{})
 		if len(got) != tc.wantN {
 			t.Errorf("%q: got %d candidates (%+v), want %d", tc.in, len(got), got, tc.wantN)
 			continue
@@ -51,31 +51,31 @@ func TestParseAndNormalization(t *testing.T) {
 }
 
 func TestResolveEquivalentForms(t *testing.T) {
-	reg := dags.NewRegistry()
+	reg := graphlinks.NewRegistry()
 	p := &Provider{}
 	if err := reg.Register(p); err != nil {
 		t.Fatal(err)
 	}
-	r := &dags.Resolver{Reg: reg, State: dags.NewMemState()}
+	r := &graphlinks.Resolver{Reg: reg, State: graphlinks.NewMemState()}
 	ctx := context.Background()
 
-	res1, err := r.Resolve(ctx, "og:mkkhb7ur", dags.Context{})
-	if err != nil || res1.Outcome != dags.Resolved || !res1.Resolution.Minted || res1.Resolution.Address != "og:dec-mkkhb7ur" {
+	res1, err := r.Resolve(ctx, "og:mkkhb7ur", graphlinks.Context{})
+	if err != nil || res1.Outcome != graphlinks.Resolved || !res1.Resolution.Minted || res1.Resolution.Address != "og:dec-mkkhb7ur" {
 		t.Fatalf("first resolve: %+v %v", res1, err)
 	}
-	wantID := dags.Mint(Prefix, dags.KeyInput("og:dec-mkkhb7ur"), nil, dags.MinIDLen)
+	wantID := graphlinks.Mint(Prefix, graphlinks.KeyInput("og:dec-mkkhb7ur"), nil, graphlinks.MinIDLen)
 	if res1.Resolution.ID != wantID {
 		t.Fatalf("id %s, want %s", res1.Resolution.ID, wantID)
 	}
 
 	for _, alt := range []string{"dec-mkkhb7ur", "#dec-mkkhb7ur", "og:dec-mkkhb7ur"} {
-		res, err := r.Resolve(ctx, alt, dags.Context{})
-		if err != nil || res.Outcome != dags.Resolved || res.Resolution.ID != wantID || res.Resolution.Minted || res.Resolution.How != dags.HowAddress {
+		res, err := r.Resolve(ctx, alt, graphlinks.Context{})
+		if err != nil || res.Outcome != graphlinks.Resolved || res.Resolution.ID != wantID || res.Resolution.Minted || res.Resolution.How != graphlinks.HowAddress {
 			t.Fatalf("%q: got %+v %v", alt, res, err)
 		}
 	}
 
-	if _, err := p.Lookup(ctx, dags.Ref{Address: "og:bad"}); !errors.Is(err, dags.ErrNotFound) {
+	if _, err := p.Lookup(ctx, graphlinks.Ref{Address: "og:bad"}); !errors.Is(err, graphlinks.ErrNotFound) {
 		t.Fatalf("invalid lookup err: %v", err)
 	}
 }

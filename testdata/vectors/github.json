@@ -1,6 +1,6 @@
 {
   "name": "github: rename, transfer, offline",
-  "notes": "The DAGS.md worked example. Ids written as $name are bound on first sight and must match after; ids written literally are minted values a port must reproduce.",
+  "notes": "The GRAPHLINKS.md worked example. Ids written as $name are bound on first sight and must match after; ids written literally are minted values a port must reproduce.",
   "github": {
     "issues": [
       {"node_id": "I_kwDOproj123", "database_id": 9000123, "repo": "org/project", "number": 123, "title": "Login loops"},

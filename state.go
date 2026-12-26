@@ -1,4 +1,4 @@
-package dags
+package graphlinks
 
 import (
 	"slices"
@@ -7,7 +7,7 @@ import (
 	"sync"
 )
 
-// State is what DAGS persists: the records (id ↔ key ↔ address ↔ aliases),
+// State is what Graphlinks persists: the records (id ↔ key ↔ address ↔ aliases),
 // the scope bindings, and the short-form table that keeps short forms
 // sticky. A store implements it; MemState is the in-memory one tests use.
 //

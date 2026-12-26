@@ -1,4 +1,4 @@
-// Package github is the DAGS provider for GitHub issues and pull requests
+// Package github is the Graphlinks provider for GitHub issues and pull requests
 // (prefix "gh"). The key is the issue's or pull request's DATABASE id,
 // written "gh:issue:<id>" or "gh:pr:<id>"; the address is
 // "gh:owner/repo#number", lowercased.
@@ -34,7 +34,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/opgate/dags"
+	"github.com/opgate/graphlinks"
 )
 
 const Prefix = "gh"
@@ -75,23 +75,23 @@ func New(token func() (string, error)) *Provider {
 	}
 }
 
-func (p *Provider) Prefix() string  { return Prefix }
-func (p *Provider) Kind() dags.Kind { return dags.Pinned }
-func (p *Provider) Private() bool   { return p.PrivateSource }
+func (p *Provider) Prefix() string        { return Prefix }
+func (p *Provider) Kind() graphlinks.Kind { return graphlinks.Pinned }
+func (p *Provider) Private() bool         { return p.PrivateSource }
 
-// Key is the DAGS key of an issue or pull request: its database id, tagged
+// Key is the Graphlinks key of an issue or pull request: its database id, tagged
 // with which counter it comes from.
-func Key(pull bool, databaseID uint64) dags.Key {
+func Key(pull bool, databaseID uint64) graphlinks.Key {
 	if pull {
-		return dags.Key("gh:pr:" + strconv.FormatUint(databaseID, 10))
+		return graphlinks.Key("gh:pr:" + strconv.FormatUint(databaseID, 10))
 	}
-	return dags.Key("gh:issue:" + strconv.FormatUint(databaseID, 10))
+	return graphlinks.Key("gh:issue:" + strconv.FormatUint(databaseID, 10))
 }
 
 var keyRe = regexp.MustCompile(`^gh:(issue|pr):([0-9]+)$`)
 
 // SplitKey reads a key back: whether it is a pull request, and its database id.
-func SplitKey(k dags.Key) (pull bool, databaseID uint64, ok bool) {
+func SplitKey(k graphlinks.Key) (pull bool, databaseID uint64, ok bool) {
 	m := keyRe.FindStringSubmatch(string(k))
 	if m == nil {
 		return false, 0, false
@@ -107,7 +107,7 @@ func SplitKey(k dags.Key) (pull bool, databaseID uint64, ok bool) {
 // for: base64 of "05:Issue<id>" or "011:PullRequest<id>" ("0", the type
 // name's length, ":", the type name, the id). It is the one node
 // id a key alone can name, since a new-format id embeds the repository.
-func LegacyNodeID(k dags.Key) (string, bool) {
+func LegacyNodeID(k graphlinks.Key) (string, bool) {
 	pull, n, ok := SplitKey(k)
 	if !ok {
 		return "", false
@@ -122,7 +122,7 @@ func LegacyNodeID(k dags.Key) (string, bool) {
 // KeyOfNodeID reads the key a node id carries, offline: a new-format id is
 // "I_"/"PR_" + base64url(msgpack [0, repository id, database id]), a legacy
 // one base64("05:Issue<id>") or base64("011:PullRequest<id>").
-func KeyOfNodeID(id string) (dags.Key, bool) {
+func KeyOfNodeID(id string) (graphlinks.Key, bool) {
 	if m := nodeRe.FindStringSubmatch(id); m != nil {
 		b, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(m[2], "="))
 		if err != nil {
@@ -208,12 +208,12 @@ var (
 )
 
 // AddressOf is the canonical address of repo#number.
-func AddressOf(owner, repo string, number int) dags.Address {
-	return dags.Address(fmt.Sprintf("gh:%s/%s#%d", strings.ToLower(owner), strings.ToLower(repo), number))
+func AddressOf(owner, repo string, number int) graphlinks.Address {
+	return graphlinks.Address(fmt.Sprintf("gh:%s/%s#%d", strings.ToLower(owner), strings.ToLower(repo), number))
 }
 
 // Split reads an address back into its parts.
-func Split(a dags.Address) (owner, repo string, number int, ok bool) {
+func Split(a graphlinks.Address) (owner, repo string, number int, ok bool) {
 	m := addrRe.FindStringSubmatch(string(a))
 	if m == nil {
 		return "", "", 0, false
@@ -234,22 +234,22 @@ func number(s string) (int, bool) {
 // candidate per bound repository), owner/repo#123, gh:owner/repo#123, issue
 // and pull URLs, keys (gh:issue:<id>, gh:pr:<id>), and node ids, whose key is
 // read from the id itself.
-func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
+func (p *Provider) Parse(input string, c graphlinks.Context) []graphlinks.Candidate {
 	in := strings.TrimSpace(input)
-	if _, _, ok := SplitKey(dags.Key(strings.ToLower(in))); ok {
-		return []dags.Candidate{{Key: dags.Key(strings.ToLower(in)), Via: "key"}}
+	if _, _, ok := SplitKey(graphlinks.Key(strings.ToLower(in))); ok {
+		return []graphlinks.Candidate{{Key: graphlinks.Key(strings.ToLower(in)), Via: "key"}}
 	}
 	if nodeRe.MatchString(in) {
 		if k, ok := KeyOfNodeID(in); ok {
-			return []dags.Candidate{{Key: k, Via: "node_id", Hints: map[string]string{HintNodeID: in}}}
+			return []graphlinks.Candidate{{Key: k, Via: "node_id", Hints: map[string]string{HintNodeID: in}}}
 		}
 		// A node id whose body this reader cannot decode is still asked
 		// about; it carries no key, so it cannot pin offline.
-		return []dags.Candidate{{Via: "node_id", Hints: map[string]string{HintNodeID: in}}}
+		return []graphlinks.Candidate{{Via: "node_id", Hints: map[string]string{HintNodeID: in}}}
 	}
 	if legacyRe.MatchString(in) {
 		if k, ok := KeyOfNodeID(in); ok {
-			return []dags.Candidate{{Key: k, Via: "legacy node_id", Hints: map[string]string{HintNodeID: in}}}
+			return []graphlinks.Candidate{{Key: k, Via: "legacy node_id", Hints: map[string]string{HintNodeID: in}}}
 		}
 	}
 	lower := strings.ToLower(in)
@@ -259,20 +259,20 @@ func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
 			return nil
 		}
 		repos, scope := c.Bound(Prefix)
-		var out []dags.Candidate
+		var out []graphlinks.Candidate
 		for _, r := range repos {
 			owner, repo, ok := strings.Cut(strings.ToLower(r), "/")
 			if !ok {
 				continue
 			}
-			out = append(out, dags.Candidate{Address: AddressOf(owner, repo, n), Via: dags.Via(Prefix, r, scope)})
+			out = append(out, graphlinks.Candidate{Address: AddressOf(owner, repo, n), Via: graphlinks.Via(Prefix, r, scope)})
 		}
 		return out
 	}
 	for _, re := range []*regexp.Regexp{repoRe, urlRe} {
 		if m := re.FindStringSubmatch(lower); m != nil {
 			if n, ok := number(m[3]); ok {
-				return []dags.Candidate{{Address: AddressOf(m[1], m[2], n)}}
+				return []graphlinks.Candidate{{Address: AddressOf(m[1], m[2], n)}}
 			}
 		}
 	}
@@ -282,17 +282,17 @@ func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
 // Forms are the short forms of an issue, shortest first: #gh-123 where the
 // reader's context binds its repository, then owner/repo#123, then the
 // address.
-func (p *Provider) Forms(r dags.Record, c dags.Context) []dags.ShortForm {
+func (p *Provider) Forms(r graphlinks.Record, c graphlinks.Context) []graphlinks.ShortForm {
 	owner, repo, n, ok := Split(r.Address)
 	if !ok {
 		return nil
 	}
-	var out []dags.ShortForm
+	var out []graphlinks.ShortForm
 	repos, _ := c.Bound(Prefix)
 	if slices.ContainsFunc(repos, func(s string) bool { return strings.EqualFold(s, owner+"/"+repo) }) {
-		out = append(out, dags.ShortForm(fmt.Sprintf("#gh-%d", n)))
+		out = append(out, graphlinks.ShortForm(fmt.Sprintf("#gh-%d", n)))
 	}
-	return append(out, dags.ShortForm(fmt.Sprintf("%s/%s#%d", owner, repo, n)), dags.ShortForm(r.Address))
+	return append(out, graphlinks.ShortForm(fmt.Sprintf("%s/%s#%d", owner, repo, n)), graphlinks.ShortForm(r.Address))
 }
 
 const fields = `__typename id databaseId fullDatabaseId number title state url updatedAt closedAt labels(first:20){nodes{name}} repository{nameWithOwner}`
@@ -341,7 +341,7 @@ type gqlResponse struct {
 // transfer), then the address, following a transferred issue's web redirect
 // once. A not-found falls through to the next way; an unavailable source
 // stops at once.
-func (p *Provider) Lookup(ctx context.Context, ref dags.Ref) (dags.Snapshot, error) {
+func (p *Provider) Lookup(ctx context.Context, ref graphlinks.Ref) (graphlinks.Snapshot, error) {
 	var ids []string
 	if h := ref.Hints[HintNodeID]; h != "" {
 		ids = append(ids, h)
@@ -349,16 +349,16 @@ func (p *Provider) Lookup(ctx context.Context, ref dags.Ref) (dags.Snapshot, err
 	if l, ok := LegacyNodeID(ref.Key); ok && !slices.Contains(ids, l) {
 		ids = append(ids, l)
 	}
-	err := fmt.Errorf("%w: nothing to ask github about", dags.ErrNotFound)
+	err := fmt.Errorf("%w: nothing to ask github about", graphlinks.ErrNotFound)
 	for _, id := range ids {
-		var snap dags.Snapshot
+		var snap graphlinks.Snapshot
 		if snap, err = p.query(ctx, byNodeQuery, map[string]any{"id": id}); err == nil || !isNotFound(err) {
 			return snap, err
 		}
 	}
 	owner, repo, n, ok := Split(ref.Address)
 	if !ok {
-		return dags.Snapshot{}, err
+		return graphlinks.Snapshot{}, err
 	}
 	snap, err := p.byAddress(ctx, owner, repo, n)
 	if err == nil || !isNotFound(err) {
@@ -366,50 +366,50 @@ func (p *Provider) Lookup(ctx context.Context, ref dags.Ref) (dags.Snapshot, err
 	}
 	moved, ok, rerr := p.redirect(ctx, owner, repo, n)
 	if rerr != nil || !ok || moved == ref.Address {
-		return dags.Snapshot{}, err
+		return graphlinks.Snapshot{}, err
 	}
 	o2, r2, n2, _ := Split(moved)
 	return p.byAddress(ctx, o2, r2, n2)
 }
 
-func isNotFound(err error) bool { return errors.Is(err, dags.ErrNotFound) }
+func isNotFound(err error) bool { return errors.Is(err, graphlinks.ErrNotFound) }
 
-func (p *Provider) byAddress(ctx context.Context, owner, repo string, n int) (dags.Snapshot, error) {
+func (p *Provider) byAddress(ctx context.Context, owner, repo string, n int) (graphlinks.Snapshot, error) {
 	return p.query(ctx, byAddressQuery, map[string]any{"owner": owner, "name": repo, "number": n})
 }
 
-func (p *Provider) query(ctx context.Context, q string, vars map[string]any) (dags.Snapshot, error) {
+func (p *Provider) query(ctx context.Context, q string, vars map[string]any) (graphlinks.Snapshot, error) {
 	if p.Token == nil {
-		return dags.Snapshot{}, fmt.Errorf("%w: no github credential", dags.ErrUnavailable)
+		return graphlinks.Snapshot{}, fmt.Errorf("%w: no github credential", graphlinks.ErrUnavailable)
 	}
 	tok, err := p.Token()
 	if err != nil || tok == "" {
 		// The credential source's own error may quote what it read, so only
 		// its absence is reported.
-		return dags.Snapshot{}, fmt.Errorf("%w: no github credential", dags.ErrUnavailable)
+		return graphlinks.Snapshot{}, fmt.Errorf("%w: no github credential", graphlinks.ErrUnavailable)
 	}
 	body, _ := json.Marshal(map[string]any{"query": q, "variables": vars})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.API, bytes.NewReader(body))
 	if err != nil {
-		return dags.Snapshot{}, err
+		return graphlinks.Snapshot{}, err
 	}
 	req.Header.Set("Authorization", "bearer "+tok)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := p.HTTP.Do(req)
 	if err != nil {
-		return dags.Snapshot{}, fmt.Errorf("%w: %v", dags.ErrUnavailable, err)
+		return graphlinks.Snapshot{}, fmt.Errorf("%w: %v", graphlinks.ErrUnavailable, err)
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return dags.Snapshot{}, fmt.Errorf("%w: %v", dags.ErrUnavailable, err)
+		return graphlinks.Snapshot{}, fmt.Errorf("%w: %v", graphlinks.ErrUnavailable, err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return dags.Snapshot{}, fmt.Errorf("%w: github answered %d", dags.ErrUnavailable, resp.StatusCode)
+		return graphlinks.Snapshot{}, fmt.Errorf("%w: github answered %d", graphlinks.ErrUnavailable, resp.StatusCode)
 	}
 	var g gqlResponse
 	if err := json.Unmarshal(raw, &g); err != nil {
-		return dags.Snapshot{}, fmt.Errorf("%w: %v", dags.ErrUnavailable, err)
+		return graphlinks.Snapshot{}, fmt.Errorf("%w: %v", graphlinks.ErrUnavailable, err)
 	}
 	it := g.Data.Node
 	if g.Data.Repository != nil {
@@ -418,20 +418,20 @@ func (p *Provider) query(ctx context.Context, q string, vars map[string]any) (da
 	if it == nil || it.ID == "" {
 		for _, e := range g.Errors {
 			if e.Type != "NOT_FOUND" {
-				return dags.Snapshot{}, fmt.Errorf("%w: %s", dags.ErrUnavailable, e.Message)
+				return graphlinks.Snapshot{}, fmt.Errorf("%w: %s", graphlinks.ErrUnavailable, e.Message)
 			}
 		}
-		return dags.Snapshot{}, fmt.Errorf("%w: github has no such issue or pull request", dags.ErrNotFound)
+		return graphlinks.Snapshot{}, fmt.Errorf("%w: github has no such issue or pull request", graphlinks.ErrNotFound)
 	}
 	dbID := it.DatabaseID
 	if n, err := strconv.ParseUint(it.FullDatabaseID, 10, 64); err == nil && n > 0 {
 		dbID = n
 	}
 	if dbID == 0 {
-		return dags.Snapshot{}, fmt.Errorf("%w: github answered without a database id", dags.ErrUnavailable)
+		return graphlinks.Snapshot{}, fmt.Errorf("%w: github answered without a database id", graphlinks.ErrUnavailable)
 	}
 	owner, repo, _ := strings.Cut(it.Repository.NameWithOwner, "/")
-	snap := dags.Snapshot{
+	snap := graphlinks.Snapshot{
 		Key: Key(it.Typename == "PullRequest", dbID), Address: AddressOf(owner, repo, it.Number),
 		Title: it.Title, State: it.State, URL: it.URL, UpdatedAt: it.UpdatedAt,
 		Hints: map[string]string{HintNodeID: it.ID},
@@ -447,7 +447,7 @@ func (p *Provider) query(ctx context.Context, q string, vars map[string]any) (da
 
 // redirect asks the web for owner/repo/issues/n and returns the issue
 // address a redirect names, which is where a transferred issue went.
-func (p *Provider) redirect(ctx context.Context, owner, repo string, n int) (dags.Address, bool, error) {
+func (p *Provider) redirect(ctx context.Context, owner, repo string, n int) (graphlinks.Address, bool, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, fmt.Sprintf("%s/%s/%s/issues/%d", p.Web, owner, repo, n), nil)
 	if err != nil {
 		return "", false, err

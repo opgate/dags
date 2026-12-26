@@ -14,7 +14,7 @@ import (
 //
 // A source is a func() (string, error), so Provider.Token takes any of them,
 // a Chain of them, or something else entirely (a per-reader credential for
-// live reads and write-back, DAGS §4.3).
+// live reads and write-back, Graphlinks §4.3).
 
 // ErrNoCredential: no source had a token.
 var ErrNoCredential = errors.New("github: no credential")

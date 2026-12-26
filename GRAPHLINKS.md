@@ -1,15 +1,15 @@
-# DAGS: Distributed Addressing Graph Spec
+# The Graphlinks Specification
 
-**Status:** draft 0.2. **Reference implementation:** `github.com/opgate/dags`
+**Status:** draft 0.2. **Reference implementation:** `github.com/opgate/graphlinks`
 (Go stdlib only). **Test vectors:** `testdata/vectors/`.
 
-DAGS gives everything linked across engineering tools one way to be named and
+Graphlinks is a distributed reference graph. It gives everything linked across engineering tools one way to be named and
 one way to be linked: GitHub and Linear issues, source code files and symbols,
 documentation files and heading sections, agent skills, opgate objects, agents,
 messages, threads, tickets, and sessions. It grew out of fray's
 `research/platform` thread and opgate's code/doc/skill addressing work. The
 agent part builds on the Agent Address Protocol (AAP §1), whose rules for
-display and resolution (§1.9, §1.10) are the rules DAGS applies to everything
+display and resolution (§1.9, §1.10) are the rules Graphlinks applies to everything
 else.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
@@ -24,12 +24,12 @@ refactored, or a symbol is split into two functions, old references silently
 break or change meaning. And a reference written offline cannot be named at
 all if resolution requires a live lookup.
 
-DAGS separates five things that were one string:
+Graphlinks separates five things that were one string:
 
 | term | what it is | example | changes? |
 |---|---|---|---|
 | **key** | the source's own immutable id | `gh:issue:2370242149`, `code:opgate/opgate:api/auth.go:{Auth.Validate}` | never |
-| **id** | the short DAGS id, minted from the key | `gh-bmxb8k`, `code-it73k9` | never |
+| **id** | the short Graphlinks id, minted from the key | `gh-bmxb8k`, `code-it73k9` | never |
 | **address** | the canonical long form | `gh:cli/cli#9248`, `code:opgate/opgate:api/auth.go:{Auth.Validate}` | refreshable; old ones kept as **aliases** |
 | **short form** | what one reader is shown | `#gh-9248`, `code:api/auth.go:{Auth.Validate}` | computed per reader, never stored in a record, sticky |
 | **input** | anything a person or agent typed | `#gh-123`, `org/repo#123`, `dec-mkkhb7ur`, an issue URL, an id prefix | — |
@@ -65,6 +65,9 @@ Plus two that make input mean something:
           least significant first, to the length wanted
    ```
 
+   `dags-id` is a fixed byte string in the original ID algorithm, not a
+   package or protocol name. Changing it would remint every existing ID.
+
    `input` is `key:<key>`, or `addr:<address>` for a provisional record or a
    routed name. The tag stops a key that looks like an address from minting
    that address's id.
@@ -76,7 +79,7 @@ Plus two that make input mean something:
 6. **Collisions.** The first id tried is 6 characters long. If a different
    thing already holds it, the next length is tried, up to 8; a longer id
    begins with the shorter one. Past 8 the mint fails.
-7. **Native ids.** A source whose keys are already DAGS-shaped ids (such as
+7. **Native ids.** A source whose keys are already Graphlinks-shaped ids (such as
    fray's `msg-`, `thrd-`, `tk-` guids) MAY declare them native: the key is
    the id, and nothing is minted. A native id's body need not begin with a
    letter, since the source has no numeric form.
@@ -85,7 +88,7 @@ Plus two that make input mean something:
 
 1. An address is `<scheme>:<provider-defined path>`:
    `gh:org/repo#123`, `code:opgate/opgate:api/auth.go:{Auth.Validate}`,
-   `doc:opgate/opgate:docs/DAGS.md:#Layer 1>Ids`,
+   `doc:opgate/opgate:docs/GRAPHLINKS.md:#Layer 1>Ids`,
    `skill:opgate:og-checkpoint`, `og:dec-mkkhb7ur`.
    Provider schemes and repository/scope identifiers are lowercased; paths,
    code symbols, and document headings preserve case where their source is
@@ -160,7 +163,7 @@ stored, a short form is what is shown.**
 4. Resolutions travel as `Fact` entries on the envelope of the event that
    makes them:
    - `{kind: "ref", value: "<id>"}` (`FactRef`): the graph edge;
-   - `{kind: "dags.resolution", value: <the resolution as JSON>}` (`FactResolution`):
+   - `{kind: "graphlinks.resolution", value: <the resolution as JSON>}` (`FactResolution`):
      what was typed, in what context, and how it resolved.
 
    For a private source, `Resolution.Facts()` redacts `input`, `address`,
@@ -174,7 +177,7 @@ stored, a short form is what is shown.**
    - `rests_on`: a choice or artifact rests on an earlier decision or evidence
    - `extends`: a target or proposal extends another
    - `references`: a general citation between two targets
-6. **Pointer log (`.opgate/pointers.jsonl`).** Repositories that track DAGS
+6. **Pointer log (`.opgate/pointers.jsonl`).** Repositories that track Graphlinks
    identities and refactor motions in git store them as sorted JSONL lines of
    `PointerRecord` with `op` in `{"pin", "move", "merge", "split", "retire"}`.
    Writers sort entries by `PointerRecord.SortKey()` (grouped by `id`, then
@@ -268,7 +271,7 @@ reason for a write to fail or to wait (§3.6).
 ### 3.7 Refactor and lifecycle semantics (301 / 300 / 410)
 
 Code symbols, document sections, skills, and tracked objects move, merge,
-split, and get deleted. DAGS models these four refactor motions explicitly
+split, and get deleted. Graphlinks models these four refactor motions explicitly
 using HTTP redirect semantics:
 
 1. **Move (`301 Moved Permanently`) — `Resolver.Move(id, newAddr)`:**
@@ -425,16 +428,16 @@ The Go conformance runner is `vectors_test.go`.
 
 | package / symbol | purpose |
 |---|---|
-| `dags.Key`, `ID`, `Address`, `ShortForm`, `Kind`, `Outcome`, `How`, `Context`, `Resolution`, `Result`, `Fact` | core value types and envelope facts (`FactRef`, `FactResolution`) |
-| `dags.Mint(prefix, input, channelKey, n)` | §1.1 deterministic public / private id minting |
-| `dags.Registry`, `Provider`, `ShortFormer`, `Native` | §3.8 provider registry |
-| `dags.Resolver.Resolve(ctx, input, context)` | §3.3 local-first resolution (`Resolved`, `OutcomeSplit`, `Ambiguous`, `Unknown`) |
-| `dags.Resolver.Move`, `Merge`, `Split`, `Retire` | §3.7 `301` / `300` / `410` refactor and lifecycle motions with cycle protection |
-| `dags.Resolver.Refresh`, `ShortForm` | §1.2, §1.3, §3.6 refresh, upgrade, and sticky short forms |
-| `dags.State`, `MemState`, `Overlay` | persistence interface, in-memory store, and dry-run overlay |
-| `dags.EdgeKind`, `Link`, `PointerRecord`, `MarshalPointersJSONL`, `UnmarshalPointersJSONL` | §2 graph links and deterministic sorted `.opgate/pointers.jsonl` schema |
-| `github.com/opgate/dags/providers/github` | §5.1 GitHub provider (`Fake`, `credential.go`) |
-| `github.com/opgate/dags/providers/code` | §5.2 code file/symbol provider |
-| `github.com/opgate/dags/providers/doc` | §5.3 documentation file/heading provider |
-| `github.com/opgate/dags/providers/skill` | §5.4 agent skill provider |
-| `github.com/opgate/dags/providers/opgate` | §5.5 opgate handle provider |
+| `graphlinks.Key`, `ID`, `Address`, `ShortForm`, `Kind`, `Outcome`, `How`, `Context`, `Resolution`, `Result`, `Fact` | core value types and envelope facts (`FactRef`, `FactResolution`) |
+| `graphlinks.Mint(prefix, input, channelKey, n)` | §1.1 deterministic public / private id minting |
+| `graphlinks.Registry`, `Provider`, `ShortFormer`, `Native` | §3.8 provider registry |
+| `graphlinks.Resolver.Resolve(ctx, input, context)` | §3.3 local-first resolution (`Resolved`, `OutcomeSplit`, `Ambiguous`, `Unknown`) |
+| `graphlinks.Resolver.Move`, `Merge`, `Split`, `Retire` | §3.7 `301` / `300` / `410` refactor and lifecycle motions with cycle protection |
+| `graphlinks.Resolver.Refresh`, `ShortForm` | §1.2, §1.3, §3.6 refresh, upgrade, and sticky short forms |
+| `graphlinks.State`, `MemState`, `Overlay` | persistence interface, in-memory store, and dry-run overlay |
+| `graphlinks.EdgeKind`, `Link`, `PointerRecord`, `MarshalPointersJSONL`, `UnmarshalPointersJSONL` | §2 graph links and deterministic sorted `.opgate/pointers.jsonl` schema |
+| `github.com/opgate/graphlinks/providers/github` | §5.1 GitHub provider (`Fake`, `credential.go`) |
+| `github.com/opgate/graphlinks/providers/code` | §5.2 code file/symbol provider |
+| `github.com/opgate/graphlinks/providers/doc` | §5.3 documentation file/heading provider |
+| `github.com/opgate/graphlinks/providers/skill` | §5.4 agent skill provider |
+| `github.com/opgate/graphlinks/providers/opgate` | §5.5 opgate handle provider |
