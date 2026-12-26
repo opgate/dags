@@ -152,8 +152,39 @@ stored, a short form is what is shown.**
 ## 2. Layer 2: Links and pointer logs
 
 1. A **link** says two ids are related. It is a record
-   `Link{from, to, kind, by, ts, derived}` and may be undone by a later
-   unlink; last record per `(from, to, kind)` wins.
+   projected as Link{from, to, kind, by, ts, derived}. For new assertions
+   the authoritative inputs are immutable LinkEvent records. An assertion
+   carries id, by, ts, from, to and kind. A withdrawal carries id, by, ts
+   and withdraws (one assertion id). The server MUST bind the qualified
+   event id, globally scoped principal and timestamp to an authenticated
+   envelope and check endpoint syntax and permitted kinds before replay.
+   Admission MUST prevent a principal from reusing another principal’s id.
+   Retries MUST resend the original envelope, including timestamp precision.
+   Admission and disclosure remain server responsibilities. A link survives while any
+   independent assertion supports it; a reassertion has a fresh id.
+
+   Replay is independent of arrival order and clock order. Equal duplicates
+   coalesce; conflicting uses of an id quarantine that id, including an
+   equivocated withdrawal. Conflicts take precedence over shape errors even
+   for a malformed duplicate in an admitted log. Keep both versions for
+   review. A disputed withdrawal does not suppress its target. Adapters
+   project one Link per active assertion, preserving by and ts and setting
+   derived=false. A grouped display must retain the individual vouchers.
+   An absent target remains pending. Reject malformed events, withdrawals
+   of withdrawals, withdrawals targeting conflicting assertions, and
+   unauthorized withdrawals. By default a voucher may withdraw only its
+   own assertion; deployments with other rules MUST evaluate recorded authority
+   at the act, not current membership. Retain source events for re-evaluation.
+   In historical last-write logs only, the last link or unlink in log order
+   for (from, to, kind) wins. These entries do not imply independent
+   assertions or blanket withdrawals against new events. At cutover freeze
+   that projection. Adapters retaining historical links must give each
+   surviving asserted row a stable, source-qualified id from its original
+   event (including the row ordinal) or a persisted migration manifest.
+   Preserve its voucher and time; never infer missing authority. New events
+   and admitted historical assertions form one collection for replay.
+   Withdraw by that id, never by tuple. Without that mapping, voucher or time, keep history
+   read-only and separate until it can be reconciled.
 2. `by` is the **provenance**: who vouches for the link. A link is only as
    good as its voucher, and a reader MAY weigh or hide links by who made them.
 3. A link is **asserted** (somebody said so: "this decision applies to
