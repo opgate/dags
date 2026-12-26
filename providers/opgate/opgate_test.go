@@ -18,10 +18,10 @@ func TestParseAndNormalization(t *testing.T) {
 		{"og:mkkhb7ur", "og:dec-mkkhb7ur", 1},
 		{"OG:MKKHB7UR", "og:dec-mkkhb7ur", 1},
 		{"og:dec-mkkhb7ur", "og:dec-mkkhb7ur", 1},
-		{"dec-mkkhb7ur", "og:dec-mkkhb7ur", 1},
-		{"#dec-mkkhb7ur", "og:dec-mkkhb7ur", 1},
+		{"dec-mkkhb7ur", "", 0},
+		{"#dec-mkkhb7ur", "", 0},
 		{"og:prop-gir8sf2y", "og:prop-gir8sf2y", 1},
-		// Bare 8-char words without og: or dec- must not match.
+		// Bare 8-char words without og: must not match.
 		{"mkkhb7ur", "", 0},
 		{"password", "", 0},
 		{"og:short", "", 0},
@@ -68,10 +68,30 @@ func TestResolveEquivalentForms(t *testing.T) {
 		t.Fatalf("id %s, want %s", res1.Resolution.ID, wantID)
 	}
 
-	for _, alt := range []string{"dec-mkkhb7ur", "#dec-mkkhb7ur", "og:dec-mkkhb7ur"} {
+	for _, alt := range []string{"OG:MKKHB7UR", "og:dec-mkkhb7ur"} {
 		res, err := r.Resolve(ctx, alt, graphlinks.Context{})
 		if err != nil || res.Outcome != graphlinks.Resolved || res.Resolution.ID != wantID || res.Resolution.Minted || res.Resolution.How != graphlinks.HowAddress {
 			t.Fatalf("%q: got %+v %v", alt, res, err)
+		}
+	}
+
+	// Display claims a sticky shortcut. It must not take Fray's decision
+	// spelling even when Opgate is the only registered provider.
+	view := graphlinks.Context{View: "review"}
+	for _, input := range []string{"og:dec-mkkhb7ur", "og:prop-gir8sf2y"} {
+		res, err := r.Resolve(ctx, input, view)
+		if err != nil || res.Outcome != graphlinks.Resolved {
+			t.Fatalf("%s: %+v %v", input, res, err)
+		}
+		form, err := r.ShortForm(res.Resolution.ID, view)
+		if err != nil || string(form) != input {
+			t.Errorf("%s displayed as %q: %v", input, form, err)
+		}
+	}
+	for _, input := range []string{"dec-mkkhb7ur", "#dec-mkkhb7ur", "prop-gir8sf2y"} {
+		res, err := r.Resolve(ctx, input, view)
+		if err != nil || res.Outcome != graphlinks.Unknown {
+			t.Errorf("%q should stay unclaimed: %+v %v", input, res, err)
 		}
 	}
 

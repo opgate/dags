@@ -393,16 +393,18 @@ Prefix `og`, **pinned**, public by default (`PrivateSource` configurable).
 Canonical address: `og:<handle>`.
 
 Normalization:
-- Bare 8-character handles (`og:mkkhb7ur`) and decision handles
-  (`dec-mkkhb7ur`, `#dec-mkkhb7ur`, `og:dec-mkkhb7ur`) all normalize to
-  `og:dec-<8chars>`.
+- `og:mkkhb7ur` and `og:dec-mkkhb7ur` both normalize to `og:dec-mkkhb7ur`.
+- Only Fray interprets unqualified `dec-…` and `#dec-…` decisions. Opgate
+  neither parses these inputs nor claims them as display shortcuts.
 - Typed handles (`og:prop-gir8sf2y`, `og:prin-abcdefgh`) preserve their kind
   prefix as `og:<kind>-<8chars>`.
-- Unprefixed bare 8-character words (without `og:` or `dec-`) are NOT matched
+- Unprefixed bare 8-character words (without `og:`) are NOT matched
   so ordinary words never collide with opgate handles.
 
 Key: deterministic `Key = Key(address)`. Offline-friendly `Lookup` by default.
-Display forms: `<handle>`, then `og:<handle>`, then `#<id>`.
+Display forms: `og:<handle>`, then `#<id>`. Start a fresh view when upgrading
+from a prototype that already claimed bare shortcuts. Previously recorded
+references keep their original IDs; never reinterpret historical evidence.
 
 ### 5.6 External / ecosystem profiles
 
