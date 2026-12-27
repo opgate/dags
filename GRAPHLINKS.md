@@ -485,3 +485,30 @@ IDs (`withdrawn`). Use empty lists and maps for absent categories. The
 same answer is required on reordered or repeated delivery. Compare RFC 3339
 instants, not timezone spellings, without losing nanoseconds. Do not use a
 millisecond date or a database timestamp alone to check envelope equality.
+
+The fixture domain is a collection of **decoded** envelopes, not an admission
+API. Optional string fields use the empty string for absence; do not trim or
+normalize nonblank values before comparing. Blank means empty or entirely
+Unicode `White_Space`. The zero instant `0001-01-01T00:00:00Z` represents
+missing time. Conflict detection precedes shape checks, which in turn precede
+pending-target classification. Retries cannot clear a conflict. These rules
+also apply to malformed rows retained for replay; they do not grant permission
+to admit malformed IDs, principals, or endpoints.
+
+Portable fixtures use RFC 3339 timestamps with uppercase T and Z or explicit numeric offset, at most nine fractional
+digits and no leap seconds. More precise wire inputs are outside this test
+profile: an adapter must not silently truncate precision and then infer
+identity. The fixtures compare projected IDs, not payload fidelity, server
+admission, or custom authority.
+
+Two independent readers consume this **same file** from the repository root:
+
+```sh
+go test -run '^TestAssertionVectors$' .
+cargo test --locked --manifest-path conformance/rust/Cargo.toml --lib shared_assertion_vectors
+```
+
+The test-only Rust reader groups distinct envelopes by ID before partitioning
+assertions and withdrawals. It exercises each case rotated to every possible
+starting position, then reversed with duplicate delivery. No Go executable,
+server, network service or installed mlld is needed to run the Rust reader.
