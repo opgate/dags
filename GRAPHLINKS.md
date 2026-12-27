@@ -163,7 +163,7 @@ stored, a short form is what is shown.**
    Admission and disclosure remain server responsibilities. A link survives while any
    independent assertion supports it; a reassertion has a fresh id.
 
-   Replay is independent of arrival order and clock order. Equal duplicates
+   Replay is independent of arrival order and clock order. Equality compares all fields, with timestamps compared as instants to nanosecond precision. Equal duplicates
    coalesce; conflicting uses of an id quarantine that id, including an
    equivocated withdrawal. Conflicts take precedence over shape errors even
    for a malformed duplicate in an admitted log. Keep both versions for
@@ -171,7 +171,7 @@ stored, a short form is what is shown.**
    project one Link per active assertion, preserving by and ts and setting
    derived=false. A grouped display must retain the individual vouchers.
    An absent target remains pending. Reject malformed events, withdrawals
-   of withdrawals, withdrawals targeting conflicting assertions, and
+   of withdrawals, withdrawals targeting malformed or conflicting assertions, and
    unauthorized withdrawals. By default a voucher may withdraw only its
    own assertion; deployments with other rules MUST evaluate recorded authority
    at the act, not current membership. Retain source events for re-evaluation.
@@ -474,3 +474,14 @@ The Go conformance runner is `vectors_test.go`.
 | `github.com/opgate/graphlinks/providers/doc` | §5.3 documentation file/heading provider |
 | `github.com/opgate/graphlinks/providers/skill` | §5.4 agent skill provider |
 | `github.com/opgate/graphlinks/providers/opgate` | §5.5 opgate handle provider |
+
+### Portable assertion conformance
+
+`testdata/assertions.json` contains independent replay cases. Each `events`
+array is the complete input under the default same-principal rule. Compare
+`expect` with the sorted **event IDs** (ascending UTF-8 byte order) for active, pending, rejected and
+conflicting events, and with the map of assertion ID to sorted withdrawal
+IDs (`withdrawn`). Use empty lists and maps for absent categories. The
+same answer is required on reordered or repeated delivery. Compare RFC 3339
+instants, not timezone spellings, without losing nanoseconds. Do not use a
+millisecond date or a database timestamp alone to check envelope equality.
