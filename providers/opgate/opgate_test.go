@@ -15,12 +15,16 @@ func TestParseAndNormalization(t *testing.T) {
 		want  graphlinks.Address
 		wantN int
 	}{
-		{"og:mkkhb7ur", "og:dec-mkkhb7ur", 1},
-		{"OG:MKKHB7UR", "og:dec-mkkhb7ur", 1},
-		{"og:dec-mkkhb7ur", "og:dec-mkkhb7ur", 1},
+		{"og:mkkhb7ur", "og:mkkhb7ur", 1},
+		{"OG:MKKHB7UR", "og:mkkhb7ur", 1},
+		{"og:dec-mkkhb7ur", "og:mkkhb7ur", 1},
 		{"dec-mkkhb7ur", "", 0},
 		{"#dec-mkkhb7ur", "", 0},
-		{"og:prop-gir8sf2y", "og:prop-gir8sf2y", 1},
+		{"og-mkkhb7ur", "og:mkkhb7ur", 1},
+		{"#og-mkkhb7ur", "og:mkkhb7ur", 1},
+		// The kind is not part of the name, and opgate issues no such handles.
+		{"og:prop-gir8sf2y", "", 0},
+		{"og-er34ej", "", 0},
 		// Bare 8-char words without og: must not match.
 		{"mkkhb7ur", "", 0},
 		{"password", "", 0},
@@ -60,17 +64,17 @@ func TestResolveEquivalentForms(t *testing.T) {
 	ctx := context.Background()
 
 	res1, err := r.Resolve(ctx, "og:mkkhb7ur", graphlinks.Context{})
-	if err != nil || res1.Outcome != graphlinks.Resolved || !res1.Resolution.Minted || res1.Resolution.Address != "og:dec-mkkhb7ur" {
+	if err != nil || res1.Outcome != graphlinks.Resolved || !res1.Resolution.Minted || res1.Resolution.Address != "og:mkkhb7ur" {
 		t.Fatalf("first resolve: %+v %v", res1, err)
 	}
-	wantID := graphlinks.Mint(Prefix, graphlinks.KeyInput("og:dec-mkkhb7ur"), nil, graphlinks.MinIDLen)
+	const wantID = graphlinks.ID("og-mkkhb7ur")
 	if res1.Resolution.ID != wantID {
 		t.Fatalf("id %s, want %s", res1.Resolution.ID, wantID)
 	}
 
-	for _, alt := range []string{"OG:MKKHB7UR", "og:dec-mkkhb7ur"} {
+	for _, alt := range []string{"OG:MKKHB7UR", "og:dec-mkkhb7ur", "og-mkkhb7ur", "#og-mkkhb7ur"} {
 		res, err := r.Resolve(ctx, alt, graphlinks.Context{})
-		if err != nil || res.Outcome != graphlinks.Resolved || res.Resolution.ID != wantID || res.Resolution.Minted || res.Resolution.How != graphlinks.HowAddress {
+		if err != nil || res.Outcome != graphlinks.Resolved || res.Resolution.ID != wantID || res.Resolution.Minted {
 			t.Fatalf("%q: got %+v %v", alt, res, err)
 		}
 	}
@@ -78,7 +82,7 @@ func TestResolveEquivalentForms(t *testing.T) {
 	// Display claims a sticky shortcut. It must not take Fray's decision
 	// spelling even when Opgate is the only registered provider.
 	view := graphlinks.Context{View: "review"}
-	for _, input := range []string{"og:dec-mkkhb7ur", "og:prop-gir8sf2y"} {
+	for _, input := range []string{"og:mkkhb7ur", "og:gir8sf2y"} {
 		res, err := r.Resolve(ctx, input, view)
 		if err != nil || res.Outcome != graphlinks.Resolved {
 			t.Fatalf("%s: %+v %v", input, res, err)
@@ -97,5 +101,28 @@ func TestResolveEquivalentForms(t *testing.T) {
 
 	if _, err := p.Lookup(ctx, graphlinks.Ref{Address: "og:bad"}); !errors.Is(err, graphlinks.ErrNotFound) {
 		t.Fatalf("invalid lookup err: %v", err)
+	}
+}
+
+// A private object's id must not show its handle, and an opaque id this store
+// does not hold must not be taken for one.
+func TestPrivateIDsAreOpaque(t *testing.T) {
+	reg := graphlinks.NewRegistry()
+	if err := reg.Register(&Provider{PrivateSource: true}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	r := &graphlinks.Resolver{Reg: reg, State: graphlinks.NewMemState(), ChannelKey: []byte("k")}
+	res, err := r.Resolve(ctx, "og:mkkhb7ur", graphlinks.Context{})
+	want := graphlinks.Mint(Prefix, graphlinks.KeyInput("og:mkkhb7ur"), []byte("k"), graphlinks.MinIDLen)
+	if err != nil || res.Outcome != graphlinks.Resolved || res.Resolution.ID != want {
+		t.Fatalf("got %+v %v, want id %s", res, err, want)
+	}
+	if res, err := r.Resolve(ctx, "og-gir8sf2y", graphlinks.Context{}); err != nil || res.Outcome != graphlinks.Unknown {
+		t.Fatalf("unheld opaque id: %+v %v", res, err)
+	}
+	r = &graphlinks.Resolver{Reg: reg, State: graphlinks.NewMemState()}
+	if _, err := r.Resolve(ctx, "og:mkkhb7ur", graphlinks.Context{}); !errors.Is(err, graphlinks.ErrNoChannelKey) {
+		t.Fatalf("without a channel key: %v", err)
 	}
 }

@@ -89,7 +89,7 @@ Plus two that make input mean something:
 1. An address is `<scheme>:<provider-defined path>`:
    `gh:org/repo#123`, `code:opgate/opgate:api/auth.go:{Auth.Validate}`,
    `doc:opgate/opgate:docs/GRAPHLINKS.md:#Layer 1>Ids`,
-   `skill:opgate:og-checkpoint`, `og:dec-mkkhb7ur`.
+   `skill:opgate:og-checkpoint`, `og:mkkhb7ur`.
    Provider schemes and repository/scope identifiers are lowercased; paths,
    code symbols, and document headings preserve case where their source is
    case-sensitive.
@@ -420,19 +420,31 @@ Key: deterministic `Key = Key(address)`. Offline-friendly `Lookup` by default.
 
 ### 5.5 Opgate (`providers/opgate`)
 
-Prefix `og`, **pinned**, public by default (`PrivateSource` configurable).
-Canonical address: `og:<handle>`.
+Prefix `og`, **pinned**, **native** (§1.1, rule 7), public by default
+(`PrivateSource` configurable). Canonical address: `og:<handle>`.
 
-Normalization:
-- `og:mkkhb7ur` and `og:dec-mkkhb7ur` both normalize to `og:dec-mkkhb7ur`.
+Opgate gives every decision, project, proposal and principle an 8-character
+base36 handle, unique across all of them and never changed. The handle is the
+key, and the id is `og-<handle>`. The kind of object is read from its record and
+MUST NOT be part of the id or address, so turning a decision into a project or
+proposal changes neither. A principle made from a decision is a new object with
+its own handle; Opgate records which decision it came from.
+
+- `og:mkkhb7ur`, `og:dec-mkkhb7ur`, `og-mkkhb7ur` and `#og-mkkhb7ur` all name
+  `og-mkkhb7ur`. (Opgate writes `dec-` before a handle of any kind.)
 - Only Fray interprets unqualified `dec-…` and `#dec-…` decisions. Opgate
   neither parses these inputs nor claims them as display shortcuts.
-- Typed handles (`og:prop-gir8sf2y`, `og:prin-abcdefgh`) preserve their kind
-  prefix as `og:<kind>-<8chars>`.
-- Unprefixed bare 8-character words (without `og:`) are NOT matched
-  so ordinary words never collide with opgate handles.
+- Bare 8-character words are NOT matched, so ordinary words never collide with
+  handles.
+- A private source has no native ids. Its ids are minted under the channel key,
+  and an `og-…` id the store does not hold resolves to `unknown`, never to a
+  handle.
 
-Key: deterministic `Key = Key(address)`. Offline-friendly `Lookup` by default.
+A handle is unique within one Opgate installation. A store MUST NOT register two
+installations under `og`.
+
+Offline-friendly `Lookup` by default. Without a `Source`, a resolved `og-…` id
+is well formed but not known to exist.
 Display forms: `og:<handle>`, then `#<id>`. Start a fresh view when upgrading
 from a prototype that already claimed bare shortcuts. Previously recorded
 references keep their original IDs; never reinterpret historical evidence.
