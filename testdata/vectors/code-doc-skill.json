@@ -53,20 +53,23 @@
     {"resolve": "skill:opgate:bad_skill", "in": [], "view": "",
      "expect": {"outcome": "unknown"}},
 
-    {"note": "og: bare 8-char handle normalizes to og:dec-<8chars>",
+    {"note": "og: opgate's own handle is the id",
      "resolve": "og:mkkhb7ur", "in": [], "view": "ws",
-     "expect": {"outcome": "resolved", "id": "og-er34ej", "address": "og:dec-mkkhb7ur", "how": "lookup", "minted": true},
-     "record": {"id": "og-er34ej", "key": "og:dec-mkkhb7ur", "address": "og:dec-mkkhb7ur"},
-     "shorts": [{"in": [], "view": "ws", "short": "og:dec-mkkhb7ur"}]},
+     "expect": {"outcome": "resolved", "id": "og-mkkhb7ur", "address": "og:mkkhb7ur", "how": "lookup", "minted": true},
+     "record": {"id": "og-mkkhb7ur", "key": "og:mkkhb7ur", "address": "og:mkkhb7ur"},
+     "shorts": [{"in": [], "view": "ws", "short": "og:mkkhb7ur"}]},
     {"note": "Fray owns unqualified decisions, even after displaying the Opgate decision in this view",
      "resolve": "dec-mkkhb7ur", "in": [], "view": "ws",
      "expect": {"outcome": "unknown"}},
     {"resolve": "#dec-mkkhb7ur", "in": [], "view": "ws",
      "expect": {"outcome": "unknown"}},
     {"resolve": "og:dec-mkkhb7ur", "in": [], "view": "",
-     "expect": {"outcome": "resolved", "id": "og-er34ej", "address": "og:dec-mkkhb7ur", "how": "address"}},
-    {"note": "og: typed proposal handle preserves its kind prefix",
+     "expect": {"outcome": "resolved", "id": "og-mkkhb7ur", "address": "og:mkkhb7ur", "how": "address"}},
+    {"note": "og: an id copied from another store resolves here",
+     "resolve": "og-gir8sf2y", "in": [], "view": "",
+     "expect": {"outcome": "resolved", "id": "og-gir8sf2y", "address": "og:gir8sf2y", "how": "lookup", "minted": true}},
+    {"note": "og: the kind of object is not part of its name",
      "resolve": "og:prop-gir8sf2y", "in": [], "view": "",
-     "expect": {"outcome": "resolved", "id": "og-yj285e", "address": "og:prop-gir8sf2y", "how": "lookup", "minted": true}}
+     "expect": {"outcome": "unknown"}}
   ]
 }

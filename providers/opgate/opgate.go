@@ -1,14 +1,15 @@
-// Package opgate is the Graphlinks provider for opgate objects such as decisions,
-// proposals, and principles (prefix "og"). It is Pinned, uses the canonical
-// address as its deterministic key (Key = Key(address)), and supports offline
-// resolution.
+// Package opgate is the Graphlinks provider for opgate objects: decisions,
+// projects, proposals and principles (prefix "og"). Opgate gives each object
+// an 8-character handle that never changes and is unique across all of them,
+// so the handle is the key and "og-<handle>" is the id. What kind of object it
+// is comes from its record, never from the id.
 //
 // Canonical address form:
 //   - og:<handle>
 //
-// Both "og:mkkhb7ur" and "og:dec-mkkhb7ur" name the same decision.
-// Other typed handles ("og:prop-gir8sf2y") preserve their kind prefix.
-// Unqualified dec- names belong to Fray, including in display shortcuts.
+// Opgate also writes a handle as "dec-<handle>" whatever its kind, so
+// "og:dec-<handle>" names the same object. Unqualified dec- names belong to
+// Fray, including in display shortcuts.
 package opgate
 
 import (
@@ -38,25 +39,15 @@ func (p *Provider) Private() bool         { return p.PrivateSource }
 // Key returns the deterministic Graphlinks key for a canonical opgate address.
 func Key(a graphlinks.Address) graphlinks.Key { return graphlinks.Key(a) }
 
-var (
-	bareHandleRe  = regexp.MustCompile(`^[a-z0-9]{8}$`)
-	typedHandleRe = regexp.MustCompile(`^([a-z][a-z0-9]{0,7})-([a-z0-9]{8})$`)
-)
+var handleRe = regexp.MustCompile(`^[a-z0-9]{8}$`)
 
-// NormalizeHandle normalizes an opgate handle: bare 8-character handles and
-// "dec-<8chars>" both normalize to "dec-<8chars>", and typed handles like
-// "prop-<8chars>" normalize to lowercase "<kind>-<8chars>". An optional
-// leading "og:" scheme is stripped.
+// NormalizeHandle answers the bare 8-character handle for a handle written
+// with or without opgate's "dec-" prefix, and with or without "og:".
 func NormalizeHandle(raw string) (string, bool) {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	s = strings.TrimPrefix(s, Prefix+":")
-	if bareHandleRe.MatchString(s) {
-		return "dec-" + s, true
-	}
-	if typedHandleRe.MatchString(s) {
-		return s, true
-	}
-	return "", false
+	s = strings.TrimPrefix(s, "dec-")
+	return s, handleRe.MatchString(s)
 }
 
 // AddressOf builds a canonical opgate address ("og:<handle>") after
@@ -71,21 +62,29 @@ func AddressOf(handle string) (graphlinks.Address, bool) {
 
 // Split parses a canonical opgate address ("og:<handle>") into its handle.
 func Split(a graphlinks.Address) (handle string, ok bool) {
-	s := string(a)
-	if !strings.HasPrefix(s, Prefix+":") {
-		return "", false
-	}
-	raw := s[len(Prefix)+1:]
-	if !typedHandleRe.MatchString(raw) {
-		return "", false
-	}
-	return raw, true
+	h, ok := strings.CutPrefix(string(a), Prefix+":")
+	return h, ok && handleRe.MatchString(h)
 }
 
-// Parse requires the og: scheme. NormalizeHandle is for a handle whose
-// provider is already known, not for interpreting unqualified input.
+// NativeID is "og-<handle>". A private source has none: its handle must not
+// show in an id, so the resolver mints an opaque one under the channel key.
+func (p *Provider) NativeID(k graphlinks.Key) (graphlinks.ID, bool) {
+	h, ok := Split(graphlinks.Address(k))
+	if !ok || p.PrivateSource {
+		return "", false
+	}
+	return graphlinks.ID(Prefix + "-" + h), true
+}
+
+// Parse reads "og:<handle>" and, for a public source, the id itself
+// ("og-<handle>", "#og-<handle>"), so an id copied from another store resolves
+// here. A private source's ids are opaque: one this store does not hold must
+// not be read as a handle.
 func (p *Provider) Parse(input string, _ graphlinks.Context) []graphlinks.Candidate {
 	in := strings.ToLower(strings.TrimSpace(input))
+	if h, ok := strings.CutPrefix(strings.TrimPrefix(in, "#"), Prefix+"-"); ok && !p.PrivateSource && handleRe.MatchString(h) {
+		in = Prefix + ":" + h
+	}
 	if !strings.HasPrefix(in, Prefix+":") {
 		return nil
 	}
