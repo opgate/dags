@@ -1,4 +1,4 @@
-package dags
+package graphlinks
 
 import (
 	"context"
@@ -514,7 +514,7 @@ func (r *Resolver) follow(id ID) (Record, error) {
 		return Record{}, err
 	}
 	if !ok {
-		return Record{}, fmt.Errorf("dags: state names %s but holds no record", id)
+		return Record{}, fmt.Errorf("graphlinks: state names %s but holds no record", id)
 	}
 	return r.followRec(rec)
 }
@@ -824,5 +824,5 @@ func (r *Resolver) ShortForm(id ID, c Context) (ShortForm, error) {
 		}
 		return f, nil
 	}
-	return "", fmt.Errorf("dags: no short form free for %s in %s", rec.ID, c.View)
+	return "", fmt.Errorf("graphlinks: no short form free for %s in %s", rec.ID, c.View)
 }

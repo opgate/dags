@@ -5,31 +5,31 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/opgate/dags"
+	"github.com/opgate/graphlinks"
 )
 
 func TestParseAndValidation(t *testing.T) {
 	p := &Provider{}
-	bound := dags.Context{Scopes: []dags.Scope{{Name: "ws", Bindings: map[string][]string{Prefix: {"opgate/opgate"}}}}}
+	bound := graphlinks.Context{Scopes: []graphlinks.Scope{{Name: "ws", Bindings: map[string][]string{Prefix: {"opgate/opgate"}}}}}
 
 	cases := []struct {
 		in      string
-		c       dags.Context
-		want    dags.Address
+		c       graphlinks.Context
+		want    graphlinks.Address
 		wantVia string
 		wantN   int
 	}{
-		{"skill:opgate:og-checkpoint", dags.Context{}, "skill:opgate:og-checkpoint", "", 1},
-		{"skill:Opgate/Opgate:opgate-api", dags.Context{}, "skill:opgate/opgate:opgate-api", "", 1},
+		{"skill:opgate:og-checkpoint", graphlinks.Context{}, "skill:opgate:og-checkpoint", "", 1},
+		{"skill:Opgate/Opgate:opgate-api", graphlinks.Context{}, "skill:opgate/opgate:opgate-api", "", 1},
 		{"skill:og-checkpoint", bound, "skill:opgate/opgate:og-checkpoint", "skill=opgate/opgate@ws", 1},
-		{"skill:og-checkpoint", dags.Context{}, "", "", 0},
+		{"skill:og-checkpoint", graphlinks.Context{}, "", "", 0},
 		// Invalid skill names must be rejected (uppercase, underscore, leading/trailing hyphen).
-		{"skill:opgate:MySkill", dags.Context{}, "", "", 0},
-		{"skill:opgate:my_skill", dags.Context{}, "", "", 0},
-		{"skill:opgate:-leading", dags.Context{}, "", "", 0},
-		{"skill:opgate:trailing-", dags.Context{}, "", "", 0},
-		{"skill:opgate:", dags.Context{}, "", "", 0},
-		{"skill::og-checkpoint", dags.Context{}, "", "", 0},
+		{"skill:opgate:MySkill", graphlinks.Context{}, "", "", 0},
+		{"skill:opgate:my_skill", graphlinks.Context{}, "", "", 0},
+		{"skill:opgate:-leading", graphlinks.Context{}, "", "", 0},
+		{"skill:opgate:trailing-", graphlinks.Context{}, "", "", 0},
+		{"skill:opgate:", graphlinks.Context{}, "", "", 0},
+		{"skill::og-checkpoint", graphlinks.Context{}, "", "", 0},
 	}
 	for _, tc := range cases {
 		got := p.Parse(tc.in, tc.c)
@@ -54,24 +54,24 @@ func TestParseAndValidation(t *testing.T) {
 }
 
 func TestLookupAndResolve(t *testing.T) {
-	reg := dags.NewRegistry()
+	reg := graphlinks.NewRegistry()
 	p := &Provider{}
 	if err := reg.Register(p); err != nil {
 		t.Fatal(err)
 	}
-	r := &dags.Resolver{Reg: reg, State: dags.NewMemState()}
+	r := &graphlinks.Resolver{Reg: reg, State: graphlinks.NewMemState()}
 	ctx := context.Background()
 
-	res, err := r.Resolve(ctx, "skill:opgate:og-checkpoint", dags.Context{})
-	if err != nil || res.Outcome != dags.Resolved || !res.Resolution.Minted {
+	res, err := r.Resolve(ctx, "skill:opgate:og-checkpoint", graphlinks.Context{})
+	if err != nil || res.Outcome != graphlinks.Resolved || !res.Resolution.Minted {
 		t.Fatalf("resolve: %+v %v", res, err)
 	}
-	wantID := dags.Mint(Prefix, dags.KeyInput("skill:opgate:og-checkpoint"), nil, dags.MinIDLen)
+	wantID := graphlinks.Mint(Prefix, graphlinks.KeyInput("skill:opgate:og-checkpoint"), nil, graphlinks.MinIDLen)
 	if res.Resolution.ID != wantID {
 		t.Fatalf("id %s, want %s", res.Resolution.ID, wantID)
 	}
 
-	if _, err := p.Lookup(ctx, dags.Ref{Address: "skill:opgate:Bad_Name"}); !errors.Is(err, dags.ErrNotFound) {
+	if _, err := p.Lookup(ctx, graphlinks.Ref{Address: "skill:opgate:Bad_Name"}); !errors.Is(err, graphlinks.ErrNotFound) {
 		t.Fatalf("invalid lookup err: %v", err)
 	}
 }

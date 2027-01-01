@@ -1,4 +1,4 @@
-// Package skill is the DAGS provider for agent skills (prefix "skill").
+// Package skill is the Graphlinks provider for agent skills (prefix "skill").
 // It is Pinned, uses the canonical address as its deterministic key
 // (Key = Key(address)), and validates lowercase hyphenated skill names.
 //
@@ -12,27 +12,27 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/opgate/dags"
+	"github.com/opgate/graphlinks"
 )
 
 const Prefix = "skill"
 
 // Source is an optional lookup hook for verifying or enriching skill targets.
 // When nil, Lookup answers offline directly from the canonical address.
-type Source func(ctx context.Context, ref dags.Ref) (dags.Snapshot, error)
+type Source func(ctx context.Context, ref graphlinks.Ref) (graphlinks.Snapshot, error)
 
-// Provider is the DAGS provider for skills.
+// Provider is the Graphlinks provider for skills.
 type Provider struct {
 	PrivateSource bool
 	Source        Source
 }
 
-func (p *Provider) Prefix() string  { return Prefix }
-func (p *Provider) Kind() dags.Kind { return dags.Pinned }
-func (p *Provider) Private() bool   { return p.PrivateSource }
+func (p *Provider) Prefix() string        { return Prefix }
+func (p *Provider) Kind() graphlinks.Kind { return graphlinks.Pinned }
+func (p *Provider) Private() bool         { return p.PrivateSource }
 
-// Key returns the deterministic DAGS key for a canonical skill address.
-func Key(a dags.Address) dags.Key { return dags.Key(a) }
+// Key returns the deterministic Graphlinks key for a canonical skill address.
+func Key(a graphlinks.Address) graphlinks.Key { return graphlinks.Key(a) }
 
 var (
 	scopeRe = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)*$`)
@@ -58,16 +58,16 @@ func cleanScope(scope string) (string, bool) {
 
 // AddressOf builds a canonical skill address ("skill:<scope>:<name>").
 // Name must already be a valid lowercase hyphenated skill name ([a-z0-9-]+).
-func AddressOf(scope, name string) (dags.Address, bool) {
+func AddressOf(scope, name string) (graphlinks.Address, bool) {
 	s, ok := cleanScope(scope)
 	if !ok || !ValidName(name) {
 		return "", false
 	}
-	return dags.Address(Prefix + ":" + s + ":" + name), true
+	return graphlinks.Address(Prefix + ":" + s + ":" + name), true
 }
 
 // Split parses a canonical skill address into its scope and skill name.
-func Split(a dags.Address) (scope, name string, ok bool) {
+func Split(a graphlinks.Address) (scope, name string, ok bool) {
 	s := string(a)
 	if !strings.HasPrefix(s, Prefix+":") {
 		return "", "", false
@@ -85,7 +85,7 @@ func Split(a dags.Address) (scope, name string, ok bool) {
 
 // Parse reads full skill addresses ("skill:<scope>:<name>") and scope-bound
 // short forms ("skill:<name>") through the context's "skill" binding.
-func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
+func (p *Provider) Parse(input string, c graphlinks.Context) []graphlinks.Candidate {
 	in := strings.TrimSpace(input)
 	if len(in) <= len(Prefix)+1 || !strings.EqualFold(in[:len(Prefix)+1], Prefix+":") {
 		return nil
@@ -96,22 +96,22 @@ func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
 		if !ok {
 			return nil
 		}
-		return []dags.Candidate{{Address: addr, Key: Key(addr)}}
+		return []graphlinks.Candidate{{Address: addr, Key: Key(addr)}}
 	}
 	if !ValidName(rest) {
 		return nil
 	}
 	scopes, scopeName := c.Bound(Prefix)
-	var out []dags.Candidate
+	var out []graphlinks.Candidate
 	for _, sc := range scopes {
 		addr, ok := AddressOf(sc, rest)
 		if !ok {
 			continue
 		}
-		out = append(out, dags.Candidate{
+		out = append(out, graphlinks.Candidate{
 			Address: addr,
 			Key:     Key(addr),
-			Via:     dags.Via(Prefix, sc, scopeName),
+			Via:     graphlinks.Via(Prefix, sc, scopeName),
 		})
 	}
 	return out
@@ -119,30 +119,30 @@ func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
 
 // Lookup confirms a skill reference. When Source is nil, Lookup works offline
 // and returns a deterministic Snapshot with Key = Key(Address).
-func (p *Provider) Lookup(ctx context.Context, ref dags.Ref) (dags.Snapshot, error) {
+func (p *Provider) Lookup(ctx context.Context, ref graphlinks.Ref) (graphlinks.Snapshot, error) {
 	if p.Source != nil {
 		return p.Source(ctx, ref)
 	}
 	addr := ref.Address
 	if addr == "" && ref.Key != "" {
-		addr = dags.Address(ref.Key)
+		addr = graphlinks.Address(ref.Key)
 	}
 	if _, _, ok := Split(addr); !ok {
-		return dags.Snapshot{}, dags.ErrNotFound
+		return graphlinks.Snapshot{}, graphlinks.ErrNotFound
 	}
-	return dags.Snapshot{Key: Key(addr), Address: addr}, nil
+	return graphlinks.Snapshot{Key: Key(addr), Address: addr}, nil
 }
 
 // Forms returns display short forms for a skill record, shortest first.
-func (p *Provider) Forms(r dags.Record, c dags.Context) []dags.ShortForm {
+func (p *Provider) Forms(r graphlinks.Record, c graphlinks.Context) []graphlinks.ShortForm {
 	sc, name, ok := Split(r.Address)
 	if !ok {
 		return nil
 	}
-	var out []dags.ShortForm
+	var out []graphlinks.ShortForm
 	scopes, _ := c.Bound(Prefix)
 	if slices.ContainsFunc(scopes, func(s string) bool { return strings.EqualFold(s, sc) }) {
-		out = append(out, dags.ShortForm(Prefix+":"+name))
+		out = append(out, graphlinks.ShortForm(Prefix+":"+name))
 	}
-	return append(out, dags.ShortForm(r.Address))
+	return append(out, graphlinks.ShortForm(r.Address))
 }

@@ -1,4 +1,4 @@
-// Package doc is the DAGS provider for documentation files and heading
+// Package doc is the Graphlinks provider for documentation files and heading
 // sections (prefix "doc"). It is Pinned, uses the canonical address as its
 // deterministic key (Key = Key(address)), and supports offline resolution.
 //
@@ -17,27 +17,27 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/opgate/dags"
+	"github.com/opgate/graphlinks"
 )
 
 const Prefix = "doc"
 
 // Source is an optional lookup hook for verifying or enriching doc targets.
 // When nil, Lookup answers offline directly from the canonical address.
-type Source func(ctx context.Context, ref dags.Ref) (dags.Snapshot, error)
+type Source func(ctx context.Context, ref graphlinks.Ref) (graphlinks.Snapshot, error)
 
-// Provider is the DAGS provider for documentation files and heading paths.
+// Provider is the Graphlinks provider for documentation files and heading paths.
 type Provider struct {
 	PrivateSource bool
 	Source        Source
 }
 
-func (p *Provider) Prefix() string  { return Prefix }
-func (p *Provider) Kind() dags.Kind { return dags.Pinned }
-func (p *Provider) Private() bool   { return p.PrivateSource }
+func (p *Provider) Prefix() string        { return Prefix }
+func (p *Provider) Kind() graphlinks.Kind { return graphlinks.Pinned }
+func (p *Provider) Private() bool         { return p.PrivateSource }
 
-// Key returns the deterministic DAGS key for a canonical doc address.
-func Key(a dags.Address) dags.Key { return dags.Key(a) }
+// Key returns the deterministic Graphlinks key for a canonical doc address.
+func Key(a graphlinks.Address) graphlinks.Key { return graphlinks.Key(a) }
 
 var repoRe = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)*$`)
 
@@ -85,7 +85,7 @@ func cleanHeadings(raw string) ([]string, bool) {
 
 // AddressOf builds a canonical doc address ("doc:<repo>:<path>" or
 // "doc:<repo>:<path>:#H1>H2"). Returns ("", false) if any component is invalid.
-func AddressOf(repo, filePath string, headings ...string) (dags.Address, bool) {
+func AddressOf(repo, filePath string, headings ...string) (graphlinks.Address, bool) {
 	r, ok := cleanRepo(repo)
 	if !ok {
 		return "", false
@@ -95,7 +95,7 @@ func AddressOf(repo, filePath string, headings ...string) (dags.Address, bool) {
 		return "", false
 	}
 	if len(headings) == 0 {
-		return dags.Address(Prefix + ":" + r + ":" + fp), true
+		return graphlinks.Address(Prefix + ":" + r + ":" + fp), true
 	}
 	cleaned := make([]string, 0, len(headings))
 	for _, h := range headings {
@@ -105,12 +105,12 @@ func AddressOf(repo, filePath string, headings ...string) (dags.Address, bool) {
 		}
 		cleaned = append(cleaned, h)
 	}
-	return dags.Address(Prefix + ":" + r + ":" + fp + ":#" + strings.Join(cleaned, ">")), true
+	return graphlinks.Address(Prefix + ":" + r + ":" + fp + ":#" + strings.Join(cleaned, ">")), true
 }
 
 // Split parses a canonical doc address into its repo, file path, and optional
 // heading hierarchy.
-func Split(a dags.Address) (repo, filePath string, headings []string, ok bool) {
+func Split(a graphlinks.Address) (repo, filePath string, headings []string, ok bool) {
 	s := string(a)
 	if !strings.HasPrefix(s, Prefix+":") {
 		return "", "", nil, false
@@ -143,7 +143,7 @@ func Split(a dags.Address) (repo, filePath string, headings []string, ok bool) {
 // "doc:<repo>:<path>#H1>H2", "doc:<repo>:<path>") and repo-relative short
 // forms ("doc:<path>:#H1>H2", "doc:<path>") through the context's "doc"
 // binding.
-func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
+func (p *Provider) Parse(input string, c graphlinks.Context) []graphlinks.Candidate {
 	in := strings.TrimSpace(input)
 	if len(in) <= len(Prefix)+1 || !strings.EqualFold(in[:len(Prefix)+1], Prefix+":") {
 		return nil
@@ -170,19 +170,19 @@ func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
 		if !ok {
 			return nil
 		}
-		return []dags.Candidate{{Address: addr, Key: Key(addr)}}
+		return []graphlinks.Candidate{{Address: addr, Key: Key(addr)}}
 	}
 	repos, scope := c.Bound(Prefix)
-	var out []dags.Candidate
+	var out []graphlinks.Candidate
 	for _, repo := range repos {
 		addr, ok := AddressOf(repo, rest, headings...)
 		if !ok {
 			continue
 		}
-		out = append(out, dags.Candidate{
+		out = append(out, graphlinks.Candidate{
 			Address: addr,
 			Key:     Key(addr),
-			Via:     dags.Via(Prefix, repo, scope),
+			Via:     graphlinks.Via(Prefix, repo, scope),
 		})
 	}
 	return out
@@ -190,34 +190,34 @@ func (p *Provider) Parse(input string, c dags.Context) []dags.Candidate {
 
 // Lookup confirms a doc reference. When Source is nil, Lookup works offline
 // and returns a deterministic Snapshot with Key = Key(Address).
-func (p *Provider) Lookup(ctx context.Context, ref dags.Ref) (dags.Snapshot, error) {
+func (p *Provider) Lookup(ctx context.Context, ref graphlinks.Ref) (graphlinks.Snapshot, error) {
 	if p.Source != nil {
 		return p.Source(ctx, ref)
 	}
 	addr := ref.Address
 	if addr == "" && ref.Key != "" {
-		addr = dags.Address(ref.Key)
+		addr = graphlinks.Address(ref.Key)
 	}
 	if _, _, _, ok := Split(addr); !ok {
-		return dags.Snapshot{}, dags.ErrNotFound
+		return graphlinks.Snapshot{}, graphlinks.ErrNotFound
 	}
-	return dags.Snapshot{Key: Key(addr), Address: addr}, nil
+	return graphlinks.Snapshot{Key: Key(addr), Address: addr}, nil
 }
 
 // Forms returns display short forms for a doc record, shortest first.
-func (p *Provider) Forms(r dags.Record, c dags.Context) []dags.ShortForm {
+func (p *Provider) Forms(r graphlinks.Record, c graphlinks.Context) []graphlinks.ShortForm {
 	repo, fp, headings, ok := Split(r.Address)
 	if !ok {
 		return nil
 	}
-	var out []dags.ShortForm
+	var out []graphlinks.ShortForm
 	repos, _ := c.Bound(Prefix)
 	if slices.ContainsFunc(repos, func(s string) bool { return strings.EqualFold(s, repo) }) {
 		if len(headings) > 0 {
-			out = append(out, dags.ShortForm(Prefix+":"+fp+":#"+strings.Join(headings, ">")))
+			out = append(out, graphlinks.ShortForm(Prefix+":"+fp+":#"+strings.Join(headings, ">")))
 		} else {
-			out = append(out, dags.ShortForm(Prefix+":"+fp))
+			out = append(out, graphlinks.ShortForm(Prefix+":"+fp))
 		}
 	}
-	return append(out, dags.ShortForm(r.Address))
+	return append(out, graphlinks.ShortForm(r.Address))
 }

@@ -1,4 +1,4 @@
-package dags_test
+package graphlinks_test
 
 import (
 	"context"
@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/opgate/dags"
-	"github.com/opgate/dags/providers/code"
-	"github.com/opgate/dags/providers/doc"
-	"github.com/opgate/dags/providers/github"
-	"github.com/opgate/dags/providers/opgate"
-	"github.com/opgate/dags/providers/skill"
+	"github.com/opgate/graphlinks"
+	"github.com/opgate/graphlinks/providers/code"
+	"github.com/opgate/graphlinks/providers/doc"
+	"github.com/opgate/graphlinks/providers/github"
+	"github.com/opgate/graphlinks/providers/opgate"
+	"github.com/opgate/graphlinks/providers/skill"
 )
 
 // The vectors in testdata/vectors are the contract a port must meet: one
@@ -42,39 +42,39 @@ type mintCase struct {
 }
 
 type vStep struct {
-	Note        string          `json:"note"`
-	Resolve     *string         `json:"resolve"`
-	In          []string        `json:"in"`
-	View        string          `json:"view"`
-	Expect      *vExpect        `json:"expect"`
-	Shorts      []vShort        `json:"shorts"`
-	Record      *vRecord        `json:"record"`
-	Refresh     string          `json:"refresh"`
-	ShortOf     string          `json:"short_of"`
-	Want        string          `json:"expect_short"`
-	Stored      json.RawMessage `json:"stored_resolution"`
-	Bind        *vBind          `json:"bind"`
-	Rename      *vRename        `json:"github_rename"`
-	Move        *vMove          `json:"github_transfer"`
-	Down        *bool           `json:"github_down"`
-	DagsMove    *vDagsMove      `json:"dags_move"`
-	DagsMerge   *vDagsMerge     `json:"dags_merge"`
-	DagsSplit   *vDagsSplit     `json:"dags_split"`
-	DagsRetire  string          `json:"dags_retire"`
-	ExpectError bool            `json:"expect_error"`
+	Note             string            `json:"note"`
+	Resolve          *string           `json:"resolve"`
+	In               []string          `json:"in"`
+	View             string            `json:"view"`
+	Expect           *vExpect          `json:"expect"`
+	Shorts           []vShort          `json:"shorts"`
+	Record           *vRecord          `json:"record"`
+	Refresh          string            `json:"refresh"`
+	ShortOf          string            `json:"short_of"`
+	Want             string            `json:"expect_short"`
+	Stored           json.RawMessage   `json:"stored_resolution"`
+	Bind             *vBind            `json:"bind"`
+	Rename           *vRename          `json:"github_rename"`
+	Move             *vMove            `json:"github_transfer"`
+	Down             *bool             `json:"github_down"`
+	GraphlinksMove   *vGraphlinksMove  `json:"graphlinks_move"`
+	GraphlinksMerge  *vGraphlinksMerge `json:"graphlinks_merge"`
+	GraphlinksSplit  *vGraphlinksSplit `json:"graphlinks_split"`
+	GraphlinksRetire string            `json:"graphlinks_retire"`
+	ExpectError      bool              `json:"expect_error"`
 }
 
-type vDagsMove struct {
+type vGraphlinksMove struct {
 	ID string `json:"id"`
 	To string `json:"to"`
 }
 
-type vDagsMerge struct {
+type vGraphlinksMerge struct {
 	From string `json:"from"`
 	Into string `json:"into"`
 }
 
-type vDagsSplit struct {
+type vGraphlinksSplit struct {
 	From string   `json:"from"`
 	Into []string `json:"into"`
 }
@@ -168,22 +168,22 @@ func runMint(t *testing.T, cases []mintCase) {
 		if c.ChannelKey != nil {
 			key = []byte(*c.ChannelKey)
 		}
-		if got := dags.Mint(c.Prefix, c.Input, key, c.Length); string(got) != c.ID {
+		if got := graphlinks.Mint(c.Prefix, c.Input, key, c.Length); string(got) != c.ID {
 			t.Errorf("Mint(%s, %s, %v, %d) = %s, want %s", c.Prefix, c.Input, c.ChannelKey, c.Length, got, c.ID)
 		}
 	}
 }
 
 func runSteps(t *testing.T, v vectorFile) {
-	st := dags.NewMemState()
-	reg := dags.NewRegistry()
+	st := graphlinks.NewMemState()
+	reg := graphlinks.NewRegistry()
 	fake := &github.Fake{}
 	if v.Github != nil {
 		fake.Issues = v.Github.Issues
 	}
 	gh := &github.Provider{HTTP: fake, Token: func() (string, error) { return "test", nil },
 		API: "https://api.github.com/graphql", Web: "https://github.com", PrivateSource: v.ChannelKey != ""}
-	for _, p := range []dags.Provider{
+	for _, p := range []graphlinks.Provider{
 		gh,
 		&code.Provider{},
 		&doc.Provider{},
@@ -194,7 +194,7 @@ func runSteps(t *testing.T, v vectorFile) {
 			t.Fatal(err)
 		}
 	}
-	r := &dags.Resolver{Reg: reg, State: st}
+	r := &graphlinks.Resolver{Reg: reg, State: st}
 	if v.ChannelKey != "" {
 		r.ChannelKey = []byte(v.ChannelKey)
 	}
@@ -264,43 +264,43 @@ func runSteps(t *testing.T, v vectorFile) {
 			}
 		case s.Down != nil:
 			fake.SetDown(*s.Down)
-		case s.DagsMove != nil:
-			_, err := r.Move(dags.ID(sub(s.DagsMove.ID)), dags.Address(s.DagsMove.To))
-			checkErr(i, "dags_move", err, s.ExpectError)
-		case s.DagsMerge != nil:
-			_, err := r.Merge(dags.ID(sub(s.DagsMerge.From)), dags.ID(sub(s.DagsMerge.Into)))
-			checkErr(i, "dags_merge", err, s.ExpectError)
-		case s.DagsSplit != nil:
-			into := make([]dags.ID, len(s.DagsSplit.Into))
-			for j, x := range s.DagsSplit.Into {
-				into[j] = dags.ID(sub(x))
+		case s.GraphlinksMove != nil:
+			_, err := r.Move(graphlinks.ID(sub(s.GraphlinksMove.ID)), graphlinks.Address(s.GraphlinksMove.To))
+			checkErr(i, "graphlinks_move", err, s.ExpectError)
+		case s.GraphlinksMerge != nil:
+			_, err := r.Merge(graphlinks.ID(sub(s.GraphlinksMerge.From)), graphlinks.ID(sub(s.GraphlinksMerge.Into)))
+			checkErr(i, "graphlinks_merge", err, s.ExpectError)
+		case s.GraphlinksSplit != nil:
+			into := make([]graphlinks.ID, len(s.GraphlinksSplit.Into))
+			for j, x := range s.GraphlinksSplit.Into {
+				into[j] = graphlinks.ID(sub(x))
 			}
-			_, err := r.Split(dags.ID(sub(s.DagsSplit.From)), into...)
-			checkErr(i, "dags_split", err, s.ExpectError)
-		case s.DagsRetire != "":
-			_, err := r.Retire(dags.ID(sub(s.DagsRetire)))
-			checkErr(i, "dags_retire", err, s.ExpectError)
+			_, err := r.Split(graphlinks.ID(sub(s.GraphlinksSplit.From)), into...)
+			checkErr(i, "graphlinks_split", err, s.ExpectError)
+		case s.GraphlinksRetire != "":
+			_, err := r.Retire(graphlinks.ID(sub(s.GraphlinksRetire)))
+			checkErr(i, "graphlinks_retire", err, s.ExpectError)
 		case s.Refresh != "":
-			if _, err := r.Refresh(ctx, dags.ID(sub(s.Refresh))); err != nil {
+			if _, err := r.Refresh(ctx, graphlinks.ID(sub(s.Refresh))); err != nil {
 				t.Fatalf("step %d refresh %s: %v", i, s.Refresh, err)
 			}
 		case s.Stored != nil:
-			var res dags.Resolution
+			var res graphlinks.Resolution
 			if err := json.Unmarshal(s.Stored, &res); err != nil {
 				t.Fatalf("step %d stored resolution: %v", i, err)
 			}
-			checkResult(t, i, string(s.Stored), s.Expect, dags.Result{Outcome: dags.Resolved, Resolution: &res}, sub, id)
+			checkResult(t, i, string(s.Stored), s.Expect, graphlinks.Result{Outcome: graphlinks.Resolved, Resolution: &res}, sub, id)
 		case s.ShortOf != "":
-			c, err := dags.ContextFor(st, s.View, s.In...)
+			c, err := graphlinks.ContextFor(st, s.View, s.In...)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := r.ShortForm(dags.ID(sub(s.ShortOf)), c)
+			got, err := r.ShortForm(graphlinks.ID(sub(s.ShortOf)), c)
 			if err != nil || string(got) != s.Want {
 				t.Errorf("step %d short form of %s in %s: %q %v, want %q", i, s.ShortOf, s.View, got, err, s.Want)
 			}
 		case s.Resolve != nil:
-			c, err := dags.ContextFor(st, s.View, s.In...)
+			c, err := graphlinks.ContextFor(st, s.View, s.In...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -314,11 +314,11 @@ func runSteps(t *testing.T, v vectorFile) {
 				if lid == "" && res.Resolution != nil {
 					lid = string(res.Resolution.ID)
 				}
-				lc, err := dags.ContextFor(st, l.View, l.In...)
+				lc, err := graphlinks.ContextFor(st, l.View, l.In...)
 				if err != nil {
 					t.Fatal(err)
 				}
-				got, err := r.ShortForm(dags.ID(sub(lid)), lc)
+				got, err := r.ShortForm(graphlinks.ID(sub(lid)), lc)
 				if err != nil || string(got) != l.Short {
 					t.Errorf("step %d short form of %s in %s: %q %v, want %q", i, lid, l.View, got, err, l.Short)
 				}
@@ -330,7 +330,7 @@ func runSteps(t *testing.T, v vectorFile) {
 	}
 }
 
-func checkResult(t *testing.T, i int, in string, e *vExpect, res dags.Result, sub func(string) string, id func(*testing.T, string, string) bool) {
+func checkResult(t *testing.T, i int, in string, e *vExpect, res graphlinks.Result, sub func(string) string, id func(*testing.T, string, string) bool) {
 	t.Helper()
 	if e == nil {
 		return
@@ -340,17 +340,17 @@ func checkResult(t *testing.T, i int, in string, e *vExpect, res dags.Result, su
 		return
 	}
 	switch res.Outcome {
-	case dags.Resolved:
+	case graphlinks.Resolved:
 		g := res.Resolution
 		kind := e.Kind
 		if kind == "" {
-			kind = string(dags.Pinned)
+			kind = string(graphlinks.Pinned)
 		}
 		id(t, e.ID, string(g.ID))
 		if string(g.Address) != e.Address || string(g.Kind) != kind || string(g.How) != e.How || g.Via != e.Via || g.Provisional != e.Provisional || g.Minted != e.Minted || g.Retired != e.Retired {
 			t.Errorf("step %d %q: got %+v, want %+v", i, in, *g, *e)
 		}
-	case dags.OutcomeSplit:
+	case graphlinks.OutcomeSplit:
 		g := res.Resolution
 		if g == nil {
 			t.Errorf("step %d %q: outcome split missing parent resolution", i, in)
@@ -358,20 +358,20 @@ func checkResult(t *testing.T, i int, in string, e *vExpect, res dags.Result, su
 		}
 		kind := e.Kind
 		if kind == "" {
-			kind = string(dags.Pinned)
+			kind = string(graphlinks.Pinned)
 		}
 		id(t, e.ID, string(g.ID))
 		if string(g.Address) != e.Address || string(g.Kind) != kind || string(g.How) != e.How {
 			t.Errorf("step %d %q: split resolution got %+v, want %+v", i, in, *g, *e)
 		}
-		wantSplit := make([]dags.ID, len(e.SplitInto))
+		wantSplit := make([]graphlinks.ID, len(e.SplitInto))
 		for j, s := range e.SplitInto {
-			wantSplit[j] = dags.ID(sub(s))
+			wantSplit[j] = graphlinks.ID(sub(s))
 		}
 		if !slices.Equal(res.SplitInto, wantSplit) {
 			t.Errorf("step %d %q: split_into %v, want %v", i, in, res.SplitInto, wantSplit)
 		}
-	case dags.Ambiguous:
+	case graphlinks.Ambiguous:
 		if len(res.Candidates) != len(e.Candidates) {
 			t.Errorf("step %d %q: candidates %+v, want %+v", i, in, res.Candidates, e.Candidates)
 			return
@@ -390,32 +390,32 @@ func checkResult(t *testing.T, i int, in string, e *vExpect, res dags.Result, su
 	}
 }
 
-func checkRecord(t *testing.T, i int, st dags.State, w *vRecord, sub func(string) string) {
+func checkRecord(t *testing.T, i int, st graphlinks.State, w *vRecord, sub func(string) string) {
 	t.Helper()
-	rec, ok, err := st.Get(dags.ID(sub(w.ID)))
+	rec, ok, err := st.Get(graphlinks.ID(sub(w.ID)))
 	if err != nil || !ok {
 		t.Errorf("step %d: no record %s (%v)", i, w.ID, err)
 		return
 	}
 	kind := w.Kind
 	if kind == "" {
-		kind = string(dags.Pinned)
+		kind = string(graphlinks.Pinned)
 	}
-	keys := func(ks []dags.Key) []string {
+	keys := func(ks []graphlinks.Key) []string {
 		out := []string{}
 		for _, k := range ks {
 			out = append(out, string(k))
 		}
 		return out
 	}
-	addrs := func(as []dags.Address) []string {
+	addrs := func(as []graphlinks.Address) []string {
 		out := []string{}
 		for _, a := range as {
 			out = append(out, string(a))
 		}
 		return out
 	}
-	ids := func(is []dags.ID) []string {
+	ids := func(is []graphlinks.ID) []string {
 		out := []string{}
 		for _, x := range is {
 			out = append(out, string(x))

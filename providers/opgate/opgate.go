@@ -1,4 +1,4 @@
-// Package opgate is the DAGS provider for opgate objects such as decisions,
+// Package opgate is the Graphlinks provider for opgate objects such as decisions,
 // proposals, and principles (prefix "og"). It is Pinned, uses the canonical
 // address as its deterministic key (Key = Key(address)), and supports offline
 // resolution.
@@ -6,10 +6,9 @@
 // Canonical address form:
 //   - og:<handle>
 //
-// Bare 8-character handles (e.g. "og:mkkhb7ur") and decision handles
-// ("dec-mkkhb7ur", "#dec-mkkhb7ur", "og:dec-mkkhb7ur") all normalize to
-// "og:dec-<8chars>". Other typed handles ("og:prop-gir8sf2y") preserve their
-// kind prefix.
+// Both "og:mkkhb7ur" and "og:dec-mkkhb7ur" name the same decision.
+// Other typed handles ("og:prop-gir8sf2y") preserve their kind prefix.
+// Unqualified dec- names belong to Fray, including in display shortcuts.
 package opgate
 
 import (
@@ -17,32 +16,31 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/opgate/dags"
+	"github.com/opgate/graphlinks"
 )
 
 const Prefix = "og"
 
 // Source is an optional lookup hook for verifying or enriching opgate objects.
 // When nil, Lookup answers offline directly from the canonical address.
-type Source func(ctx context.Context, ref dags.Ref) (dags.Snapshot, error)
+type Source func(ctx context.Context, ref graphlinks.Ref) (graphlinks.Snapshot, error)
 
-// Provider is the DAGS provider for opgate objects.
+// Provider is the Graphlinks provider for opgate objects.
 type Provider struct {
 	PrivateSource bool
 	Source        Source
 }
 
-func (p *Provider) Prefix() string  { return Prefix }
-func (p *Provider) Kind() dags.Kind { return dags.Pinned }
-func (p *Provider) Private() bool   { return p.PrivateSource }
+func (p *Provider) Prefix() string        { return Prefix }
+func (p *Provider) Kind() graphlinks.Kind { return graphlinks.Pinned }
+func (p *Provider) Private() bool         { return p.PrivateSource }
 
-// Key returns the deterministic DAGS key for a canonical opgate address.
-func Key(a dags.Address) dags.Key { return dags.Key(a) }
+// Key returns the deterministic Graphlinks key for a canonical opgate address.
+func Key(a graphlinks.Address) graphlinks.Key { return graphlinks.Key(a) }
 
 var (
 	bareHandleRe  = regexp.MustCompile(`^[a-z0-9]{8}$`)
 	typedHandleRe = regexp.MustCompile(`^([a-z][a-z0-9]{0,7})-([a-z0-9]{8})$`)
-	decInputRe    = regexp.MustCompile(`^#?(dec-[a-z0-9]{8})$`)
 )
 
 // NormalizeHandle normalizes an opgate handle: bare 8-character handles and
@@ -63,16 +61,16 @@ func NormalizeHandle(raw string) (string, bool) {
 
 // AddressOf builds a canonical opgate address ("og:<handle>") after
 // normalizing handle.
-func AddressOf(handle string) (dags.Address, bool) {
+func AddressOf(handle string) (graphlinks.Address, bool) {
 	h, ok := NormalizeHandle(handle)
 	if !ok {
 		return "", false
 	}
-	return dags.Address(Prefix + ":" + h), true
+	return graphlinks.Address(Prefix + ":" + h), true
 }
 
 // Split parses a canonical opgate address ("og:<handle>") into its handle.
-func Split(a dags.Address) (handle string, ok bool) {
+func Split(a graphlinks.Address) (handle string, ok bool) {
 	s := string(a)
 	if !strings.HasPrefix(s, Prefix+":") {
 		return "", false
@@ -84,47 +82,40 @@ func Split(a dags.Address) (handle string, ok bool) {
 	return raw, true
 }
 
-// Parse reads "og:<handle>" (normalizing bare 8-char handles to
-// "og:dec-<8chars>") and decision handles ("dec-<8chars>", "#dec-<8chars>").
-func (p *Provider) Parse(input string, _ dags.Context) []dags.Candidate {
-	in := strings.TrimSpace(input)
-	lower := strings.ToLower(in)
-	if strings.HasPrefix(lower, Prefix+":") {
-		addr, ok := AddressOf(lower[len(Prefix)+1:])
-		if !ok {
-			return nil
-		}
-		return []dags.Candidate{{Address: addr, Key: Key(addr)}}
+// Parse requires the og: scheme. NormalizeHandle is for a handle whose
+// provider is already known, not for interpreting unqualified input.
+func (p *Provider) Parse(input string, _ graphlinks.Context) []graphlinks.Candidate {
+	in := strings.ToLower(strings.TrimSpace(input))
+	if !strings.HasPrefix(in, Prefix+":") {
+		return nil
 	}
-	if m := decInputRe.FindStringSubmatch(lower); m != nil {
-		addr := dags.Address(Prefix + ":" + m[1])
-		return []dags.Candidate{{Address: addr, Key: Key(addr)}}
+	addr, ok := AddressOf(in)
+	if !ok {
+		return nil
 	}
-	return nil
+	return []graphlinks.Candidate{{Address: addr, Key: Key(addr)}}
 }
 
 // Lookup confirms an opgate reference. When Source is nil, Lookup works
 // offline and returns a deterministic Snapshot with Key = Key(Address).
-func (p *Provider) Lookup(ctx context.Context, ref dags.Ref) (dags.Snapshot, error) {
+func (p *Provider) Lookup(ctx context.Context, ref graphlinks.Ref) (graphlinks.Snapshot, error) {
 	if p.Source != nil {
 		return p.Source(ctx, ref)
 	}
 	addr := ref.Address
 	if addr == "" && ref.Key != "" {
-		addr = dags.Address(ref.Key)
+		addr = graphlinks.Address(ref.Key)
 	}
 	if _, ok := Split(addr); !ok {
-		return dags.Snapshot{}, dags.ErrNotFound
+		return graphlinks.Snapshot{}, graphlinks.ErrNotFound
 	}
-	return dags.Snapshot{Key: Key(addr), Address: addr}, nil
+	return graphlinks.Snapshot{Key: Key(addr), Address: addr}, nil
 }
 
-// Forms returns display short forms for an opgate record: its handle
-// ("dec-mkkhb7ur"), then its canonical address ("og:dec-mkkhb7ur").
-func (p *Provider) Forms(r dags.Record, _ dags.Context) []dags.ShortForm {
-	h, ok := Split(r.Address)
-	if !ok {
+// Forms keeps the provider explicit when the resolver claims a view shortcut.
+func (p *Provider) Forms(r graphlinks.Record, _ graphlinks.Context) []graphlinks.ShortForm {
+	if _, ok := Split(r.Address); !ok {
 		return nil
 	}
-	return []dags.ShortForm{dags.ShortForm(h), dags.ShortForm(r.Address)}
+	return []graphlinks.ShortForm{graphlinks.ShortForm(r.Address)}
 }

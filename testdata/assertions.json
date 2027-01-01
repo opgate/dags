@@ -1,0 +1,102 @@
+[
+  {
+    "name":"empty history has an empty projection",
+    "events":[],
+    "expect":{"active":[],"withdrawn":{},"pending":[],"rejected":[],"conflicts":[]}
+  },
+  {
+    "name":"withdrawal waits for its target",
+    "events":[{"id":"f:w","by":"f:alice","ts":"2026-01-01T00:00:00Z","withdraws":"f:a"}],
+    "expect":{"active":[],"withdrawn":{},"pending":["f:w"],"rejected":[],"conflicts":[]}
+  },
+  {
+    "name":"independent support survives an earlier withdrawal and retries",
+    "events":[
+      {"id":"f:w","by":"f:alice","ts":"2026-01-01T00:00:00Z","withdraws":"f:a"},
+      {"id":"o:b","by":"o:alice","ts":"2026-01-03T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:a","by":"f:alice","ts":"2026-01-02T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:x","by":"f:alice","ts":"2026-01-05T00:00:00Z","withdraws":"o:b"},
+      {"id":"o:b","by":"o:alice","ts":"2026-01-03T01:00:00+01:00","from":"og-er34ej","to":"code-abcdef","kind":"decides"}
+    ],
+    "expect":{"active":["o:b"],"withdrawn":{"f:a":["f:w"]},"pending":[],"rejected":["f:x"],"conflicts":[]}
+  },
+  {
+    "name":"an equivocated withdrawal suppresses nothing",
+    "events":[
+      {"id":"f:w","by":"f:alice","ts":"2026-01-01T00:00:00.000000001Z","withdraws":"f:a"},
+      {"id":"f:a","by":"f:alice","ts":"2026-01-02T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:w","by":"f:alice","ts":"2026-01-01T00:00:00.000000002Z","withdraws":"f:a"}
+    ],
+    "expect":{"active":["f:a"],"withdrawn":{},"pending":[],"rejected":[],"conflicts":["f:w"]}
+  },
+  {
+    "name":"malformed duplicate quarantines its id before validation",
+    "events":[
+      {"id":"f:a","by":"f:alice","ts":"2026-01-02T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:a","by":"f:alice","ts":"2026-01-02T00:00:00Z"},
+      {"id":"f:w","by":"f:alice","ts":"2026-01-03T00:00:00Z","withdraws":"f:a"},
+      {"id":"f:n","by":"f:alice","ts":"2026-01-04T00:00:00Z","withdraws":"f:w"}
+    ],
+    "expect":{"active":[],"withdrawn":{},"pending":[],"rejected":["f:n","f:w"],"conflicts":["f:a"]}
+  },
+  {
+    "name":"multiple withdrawals retain sorted evidence and reassertion survives",
+    "events":[
+      {"id":"f:z","by":"f:alice","ts":"2026-01-03T00:00:00Z","withdraws":"f:a"},
+      {"id":"f:a","by":"f:alice","ts":"2026-01-01T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:y","by":"f:alice","ts":"2026-01-02T00:00:00Z","withdraws":"f:a"},
+      {"id":"f:b","by":"f:alice","ts":"2026-01-04T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"}
+    ],
+    "expect":{"active":["f:b"],"withdrawn":{"f:a":["f:y","f:z"]},"pending":[],"rejected":[],"conflicts":[]}
+  },
+  {
+    "name":"malformed targets, mixed shapes and withdrawals of valid withdrawals",
+    "events":[
+      {"id":"f:a","by":"f:alice","ts":"2026-01-02T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:w","by":"f:alice","ts":"2026-01-03T00:00:00Z","withdraws":"f:a"},
+      {"id":"f:n","by":"f:alice","ts":"2026-01-04T00:00:00Z","withdraws":"f:w"},
+      {"id":"f:s","by":"f:alice","ts":"2026-01-04T00:00:00Z","withdraws":"f:s"},
+      {"id":"f:m","by":"f:alice","ts":"2026-01-03T00:00:00Z","kind":"decides","withdraws":"f:a"},
+      {"id":"f:b","by":"f:alice","ts":"2026-01-03T00:00:00Z","kind":"decides"},
+      {"id":"f:x","by":"f:alice","ts":"2026-01-04T00:00:00Z","withdraws":"f:b"}
+    ],
+    "expect":{"active":[],"withdrawn":{"f:a":["f:w"]},"pending":[],"rejected":["f:b","f:m","f:n","f:s","f:x"],"conflicts":[]}
+  },
+  {
+    "name":"omitted and empty optionals agree; mixed shapes never wait",
+    "events":[
+      {"id":"f:a","by":"f:alice","ts":"2026-01-01T00:00:00.123456789Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:a","by":"f:alice","ts":"2025-12-31T19:00:00.123456789-05:00","from":"og-er34ej","to":"code-abcdef","kind":"decides","withdraws":""},
+      {"id":"f:m","by":"f:alice","ts":"2026-01-02T00:00:00Z","withdraws":"f:unknown","kind":"decides"},
+      {"id":"f:w","by":"f:alice","ts":"2026-01-02T00:00:00Z","withdraws":"f:unknown","kind":""}
+    ],
+    "expect":{"active":["f:a"],"withdrawn":{},"pending":["f:w"],"rejected":["f:m"],"conflicts":[]}
+  },
+  {
+    "name":"identifier ordering uses UTF-8 bytes, not UTF-16 code units",
+    "events":[
+      {"id":"f:😀","by":"f:alice","ts":"2026-01-01T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:\ue000","by":"f:alice","ts":"2026-01-01T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"}
+    ],
+    "expect":{"active":["f:\ue000","f:😀"],"withdrawn":{},"pending":[],"rejected":[],"conflicts":[]}
+  },
+  {
+    "name":"malformed envelopes use Unicode whitespace and reject the zero instant",
+    "events":[
+      {"id":"f:n","by":"\u0085","ts":"2026-01-02T00:00:00Z","withdraws":"f:missing"},
+      {"id":"f:b","by":"\ufeff","ts":"2026-01-02T00:00:00Z","withdraws":"f:missing"},
+      {"id":"f:z","by":"f:alice","ts":"0001-01-01T01:00:00+01:00","withdraws":"f:missing"},
+      {"id":"","by":"f:alice","ts":"2026-01-02T00:00:00Z","withdraws":"f:missing"}
+    ],
+    "expect":{"active":[],"withdrawn":{},"pending":["f:b"],"rejected":["","f:n","f:z"],"conflicts":[]}
+  },
+  {
+    "name":"an identical retry cannot repair mixed principal identity",
+    "events":[
+      {"id":"f:a","by":"f:alice","ts":"2026-01-01T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:a","by":"f:bob","ts":"2026-01-01T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"},
+      {"id":"f:a","by":"f:alice","ts":"2026-01-01T00:00:00Z","from":"og-er34ej","to":"code-abcdef","kind":"decides"}
+    ],
+    "expect":{"active":[],"withdrawn":{},"pending":[],"rejected":[],"conflicts":["f:a"]}
+  }
+]

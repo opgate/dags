@@ -1,4 +1,4 @@
-package dags
+package graphlinks
 
 import (
 	"crypto/hmac"
@@ -33,6 +33,7 @@ func AddrInput(a Address) string { return "addr:" + string(a) }
 // as a number: "gh-123" is issue 123, never a prefix of an id. A longer id
 // begins with the shorter one, so lengthening on a collision keeps the prefix.
 func Mint(prefix, input string, channelKey []byte, n int) ID {
+	// The domain bytes are part of the ID format, independent of the product name.
 	msg := []byte("dags-id\x00" + prefix + "\x00" + input)
 	var d []byte
 	if channelKey != nil {

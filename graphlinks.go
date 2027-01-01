@@ -1,4 +1,4 @@
-// Package dags is the Distributed Addressing Graph Spec (DAGS.md): one way to
+// Package graphlinks is the Graphlinks specification (GRAPHLINKS.md): one way to
 // name anything linked across tools (issues, code symbols, document sections,
 // skills, opgate objects, agents, messages) and to resolve what somebody typed
 // into one of those names.
@@ -8,7 +8,7 @@
 // short id minted from it, an Address is the long canonical form that a rename
 // or move can refresh, and a ShortForm is what one reader is shown, computed
 // for that reader and never stored in a record.
-package dags
+package graphlinks
 
 import (
 	"encoding/json"
@@ -95,26 +95,26 @@ func (h *How) UnmarshalJSON(b []byte) error {
 
 var (
 	// ErrNotFound: the provider answered, and the thing does not exist.
-	ErrNotFound = errors.New("dags: not found")
+	ErrNotFound = errors.New("graphlinks: not found")
 	// ErrUnavailable: the provider could not be asked (offline, no
 	// credential, rate limited, timed out). Never a reason to block.
-	ErrUnavailable = errors.New("dags: provider unavailable")
+	ErrUnavailable = errors.New("graphlinks: provider unavailable")
 	// ErrPrefixTaken: a provider tried to register a prefix already held.
-	ErrPrefixTaken = errors.New("dags: prefix already registered")
+	ErrPrefixTaken = errors.New("graphlinks: prefix already registered")
 	// ErrBadPrefix: a prefix is not [a-z][a-z0-9]{0,7}.
-	ErrBadPrefix = errors.New("dags: bad prefix")
+	ErrBadPrefix = errors.New("graphlinks: bad prefix")
 	// ErrCollision: no id length up to MaxIDLen is free for this key.
-	ErrCollision = errors.New("dags: id collision")
+	ErrCollision = errors.New("graphlinks: id collision")
 	// ErrShortFormHeld: a short form is already held by another id in this
 	// view.
-	ErrShortFormHeld = errors.New("dags: short form held")
+	ErrShortFormHeld = errors.New("graphlinks: short form held")
 	// ErrNoChannelKey: a private provider's id cannot be minted without the
 	// channel key, and minting it in the clear would reveal the key.
-	ErrNoChannelKey = errors.New("dags: private source needs a channel key")
+	ErrNoChannelKey = errors.New("graphlinks: private source needs a channel key")
 	// ErrCycle: a merge or split motion (or stored SameAs chain) forms a cycle.
-	ErrCycle = errors.New("dags: redirect cycle")
+	ErrCycle = errors.New("graphlinks: redirect cycle")
 	// ErrInvalidRefactor: a move, merge, split, or retire motion is malformed.
-	ErrInvalidRefactor = errors.New("dags: invalid refactor motion")
+	ErrInvalidRefactor = errors.New("graphlinks: invalid refactor motion")
 )
 
 var prefixRe = regexp.MustCompile(`^[a-z][a-z0-9]{0,7}$`)
@@ -239,7 +239,7 @@ const FactRef = "ref"
 
 // FactResolution is the fact kind carrying a whole resolution as JSON, beside
 // the plain ref fact the graph index already reads.
-const FactResolution = "dags.resolution"
+const FactResolution = "graphlinks.resolution"
 
 // Facts returns what a message that used this resolution declares: a ref to
 // the id (an edge in the graph) and the resolution itself, so a later reader

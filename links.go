@@ -1,4 +1,4 @@
-package dags
+package graphlinks
 
 import (
 	"bufio"
@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// EdgeKind names the semantic relationship between two DAGS IDs (DAGS §2).
+// EdgeKind names the semantic relationship between two Graphlinks IDs (Graphlinks §2).
 // Edge kinds are an open set; readers ignore kinds they do not recognize.
 type EdgeKind string
 
@@ -23,7 +23,7 @@ const (
 	EdgeReferences EdgeKind = "references"
 )
 
-// Link is a directed, provenance-bearing edge between two DAGS IDs.
+// Link is a directed, provenance-bearing edge between two Graphlinks IDs.
 type Link struct {
 	From    ID        `json:"from"`
 	To      ID        `json:"to"`
@@ -50,7 +50,7 @@ const (
 )
 
 // PointerRecord is one JSONL line in .opgate/pointers.jsonl, capturing a
-// pinned DAGS target or a refactor/lifecycle motion (301 move/merge, 300
+// pinned Graphlinks target or a refactor/lifecycle motion (301 move/merge, 300
 // split, 410 retire). Writers sort records by SortKey so concurrent git
 // edits to different targets stay merge-friendly.
 type PointerRecord struct {
